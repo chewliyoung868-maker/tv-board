@@ -201,13 +201,13 @@ async function viaJson(f){
   const r=await fetch("https://api.rss2json.com/v1/api.json?rss_url="+encodeURIComponent(f.url),{cache:"no-store"});
   if(!r.ok) throw new Error(r.status);
   const j=await r.json(); if(j.status!=="ok") throw new Error("feed");
-  return j.items.map(i=>({src:f.name,topic:f.topic,title:norm(clean(i.title))}));
+  return j.items.map(i=>({src:f.name,topic:f.topic,title:norm(clean(i.title)),ts:Date.parse(String(i.pubDate||"").replace(" ","T")+"Z")||0}));
 }
 async function viaProxy(f){
   const r=await fetch("https://api.allorigins.win/raw?url="+encodeURIComponent(f.url),{cache:"no-store"});
   if(!r.ok) throw new Error(r.status);
   const x=new DOMParser().parseFromString(await r.text(),"text/xml");
-  return [...x.querySelectorAll("item")].map(i=>({src:f.name,topic:f.topic,title:norm(clean(i.querySelector("title")?.textContent))}));
+  return [...x.querySelectorAll("item")].map(i=>({src:f.name,topic:f.topic,title:norm(clean(i.querySelector("title")?.textContent)),ts:Date.parse(i.querySelector("pubDate")?.textContent||"")||0}));
 }
 async function loadFeed(f){ try{ return await viaJson(f); }catch(e){ return await viaProxy(f); } }
 
@@ -251,7 +251,7 @@ function meetingPages(){
   const evs=C.events.filter(e=>e&&e.start&&e.end&&e.end>n.hm).slice(0,5);
   return evs.map((e,i)=>({type:"meeting",ev:e,i:i+1,n:evs.length}));
 }
-const MARKET_TYPES=new Set(["traffic","jams","yield","mkts","events","auction","lastauc","releases","alert","brief","world"]);
+const MARKET_TYPES=new Set(["recap","traffic","jams","yield","mkts","events","auction","lastauc","releases","alert","brief","world"]);
 const dLine=ds=>{ const [y,m,d]=ds.split("-").map(Number); return new Date(Date.UTC(y,m-1,d)).toLocaleDateString("en-GB",{weekday:"short",timeZone:"UTC"}).toUpperCase()+" "+d+" "+MONTHS[m-1]; };
 const dShort=ds=>{ const [y,m,d]=ds.split("-").map(Number); return d+" "+MONTHS[m-1]; };
 const fitRow=(a,b)=>pad(a,Math.max(0,NEWSW-String(b).length))+b;
@@ -317,6 +317,10 @@ function trafficRows(pg){
 function nextDate(list){ return list.find(d=>daysTo(d)>=0); }
 function marketRows(pg){
   const M=marketData||{}, Y=M.yields||{}, K=M.markets||{}, A=M.auction||{};
+  if(pg.type==="recap"){
+    const ls=wrap(pg.it.title,NEWSW,5);
+    return {color:"B",rows:[fitRow("HOUR RECAP",pg.i+"/"+pg.n),...ls]};
+  }
   if(pg.type==="yield"){
     const row=(l,o)=>o?pad(l,6)+o.v.toFixed(3).padStart(6)+(o.c==null?"":sgn(o.c)).padStart(3):"";
     const sp=(Y.mgs10&&Y.ust10)?Math.round((Y.mgs10.v-Y.ust10.v)*100):null;
@@ -378,6 +382,18 @@ function meetingRows(pg){
 function setStatus(t){ document.getElementById("status").textContent=t; }
 function stamp(){ return new Intl.DateTimeFormat("en-GB",{timeZone:CONFIG.timeZone,hour:"2-digit",minute:"2-digit",hour12:CONFIG.hour12}).format(new Date()); }
 
+const CATS=["ECONOMICS","BUSINESS","GLOBAL","MALAYSIA","FX & BONDS","BROKER"];
+const RX_FX=/\b(RINGGIT|MYR|FOREX|FX|CURRENC|DOLLAR|YEN|EURO|STERLING|YIELD|YIELDS|BOND|BONDS|SUKUK|MGS|GII|TREASURY|TREASURIES)\b/;
+const RX_ECON=/\b(GDP|INFLATION|CPI|ECONOMY|ECONOMIC|ECONOMISTS?|OPR|BNM|CENTRAL BANK|INTEREST RATES?|RATE CUT|RATE HIKE|FED|ECB|TARIFFS?|TRADE|EXPORTS?|IMPORTS?|JOBS|UNEMPLOYMENT|BUDGET|FISCAL|RECESSION|GROWTH)\b/;
+function catOf(x){
+  if(x.topic==="research") return "BROKER";
+  const t=x.title;
+  if(RX_FX.test(t)) return "FX & BONDS";
+  if(RX_ECON.test(t)) return "ECONOMICS";
+  if(x.src==="MALAY MAIL"||x.src==="FMT BIZ") return "MALAYSIA";
+  if(x.topic==="world") return "GLOBAL";
+  return "BUSINESS";
+}
 async function refreshNews(){
   const res=await Promise.allSettled(CONFIG.feeds.map(loadFeed));
   const ok=res.filter(r=>r.status==="fulfilled").map(r=>r.value);
@@ -395,10 +411,11 @@ async function refreshNews(){
     }
   }
   if(!ok.length){ setStatus("News feed blocked or offline. Open this file in a normal browser with internet."); if(!items.length){ blocked=true; render(0); } return; }
-  const mixed=[], max=Math.max(...ok.map(a=>a.length));
-  for(let i=0;i<max;i++) ok.forEach(a=>{ if(a[i]) mixed.push(a[i]); });
-  const seen=new Set();
-  items=mixed.filter(x=>x.title&&!seen.has(x.title)&&seen.add(x.title)).slice(0,48);
+  const seen=new Set(), all=[].concat(...ok).filter(x=>x.title&&!seen.has(x.title)&&seen.add(x.title));
+  all.forEach(x=>{ x.cat=catOf(x); });
+  const q={}; CATS.forEach(c=>{ q[c]=all.filter(x=>x.cat===c); if(c!=="BROKER") q[c].sort((a,b)=>(b.ts||0)-(a.ts||0)); });
+  const mixed=[]; for(let n=0;n<60;n++){ let any=false; CATS.forEach(c=>{ const it=q[c].shift(); if(it){ mixed.push(it); any=true; } }); if(!any) break; }
+  items=mixed.slice(0,48);
   try{ localStorage.setItem("flapnews3",JSON.stringify(items)); }catch(e){}
   blocked=false; const keep=pageKey(currentPage()); buildPages(); const at=keep?pages.findIndex(p=>pageKey(p)===keep):-1; if(at>=0) pageNo=at; else if(!pages.length||pageNo>=pages.length) pageNo=0; render(0); schedule();
   setStatus("Updated "+stamp()+rNote);
@@ -448,7 +465,7 @@ function buildPages(){
   if(fxData) specials.push([{type:"money"}]);
   CONFIG.countdowns.forEach(cd=>{ if(daysTo(cd.date)>=0) specials.push([{type:"countdown",cd}]); });
   const out=[]; let s=0, n=0, mi=0;
-  const slot=()=>{ if(mp.length) out.push(mp[mi++%mp.length]); };   /* one meeting after every piece of content */
+  let cu=0; const slot=()=>{ if(++cu%5===0&&mp.length) out.push(mp[mi++%mp.length]); };   /* one meeting after every 5 pieces of content */
   let list=items; const L=CONFIG.fastLimits;
   if(curMode.pace>0&&L){ let r=0,nw=0; list=items.filter(it=>it.topic==="research"?(r++<L.research):(nw++<L.news)); }
   const tp=trafficPages(), tEvery=curMode.name==="MORNING"?4:0;
@@ -498,9 +515,14 @@ function timeParts(){
 /* timed overlays on the clock. Traffic on :00 :15 :30 :45 (45s drive time, 45s jams). Weather (45s) on every 5 minutes
    except :15, and right after the traffic pages on :00 :30 :45. No traffic at night. */
 const TSLOT=[{type:"traffic",k:"slot-t"},{type:"jams",k:"slot-j"},{type:"weather",k:"slot-w"}];
+/* hour recap at :58, three newest headlines, 15 seconds each */
+function recapItems(){
+  return items.filter(x=>x.ts&&x.topic!=="research").sort((a,b)=>b.ts-a.ts).filter(x=>wrap(x.title,NEWSW,6).length<=5).slice(0,3);
+}
 function trafficSlot(){
   const D=trafficData, tOK=!!D&&curMode.name!=="NIGHT"&&(Date.now()-D.at)/6e4<=CONFIG.traffic.maxAgeMinutes;
   const d=new Date(), t=d.getUTCMinutes()*60+d.getUTCSeconds(), k=Math.floor(t/300), rel=t-k*300, quarter=(k%3===0);
+  if(d.getUTCMinutes()===58&&d.getUTCSeconds()<45){ const R=recapItems(), i=Math.floor(d.getUTCSeconds()/15); if(R[i]) return {type:"recap",k:"slot-r"+i,it:R[i],i:i+1,n:R.length}; }
   if(quarter&&tOK){
     if(rel<45) return TSLOT[0]; if(rel<90) return TSLOT[1];
     if(k!==3&&weatherData&&rel<135) return TSLOT[2];
@@ -527,7 +549,8 @@ function compose(){
     if(blocked){ left[1]="CANNOT REACH"; left[2]="THE NEWS"; left[3]="FEED. CHECK"; left[4]="INTERNET."; } else left[1]="LOADING";
   }else if(pg.type==="news"){
     const counter=(pg.lines&&pg.subN>1)?pg.sub+"/"+pg.subN:(items.indexOf(pg.it)+1)+"/"+items.length;
-    left[0]=pad(pg.it.src,NEWSW-counter.length)+counter;
+    const cat=pg.it.cat||catOf(pg.it), room=NEWSW-counter.length, lab=(cat+" "+pg.it.src).length<=room?cat+" "+pg.it.src:cat.slice(0,room);
+    left[0]=pad(lab,room)+counter;
     const lines=pg.lines||wrap(pg.it.title,NEWSW,ROWS-1);
     for(let i=0;i<ROWS-1;i++) left[i+1]=lines[i]||"";
     strip=stripOf(pg.it.topic==="research"?"O":URGENT.test(pg.it.title)?"R":pg.it.topic==="biz"?"G":"B");
