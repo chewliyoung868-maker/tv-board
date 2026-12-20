@@ -83,6 +83,7 @@ const CONFIG = {
   fastLimits: { news: 20, research: 12 },   // in a 30 second mode show only this many items so one full round fits the window
   traffic: { key:"JRLuIJacKWKVEe7ihFIvzaWJs8JnwqUi", refreshMinutes:5, homeName:"BUKIT RIMAU", workName:"MID VALLEY",
              home:{lat:2.998,lon:101.529}, work:{lat:3.1177,lon:101.6772}, bbox:[101.44,2.95,101.72,3.16], toWorkUntil:"12:00", maxAgeMinutes:20 },
+  newsFile: { file: "news.js", maxAgeHours: 4 },   // hourly one line summaries written by a scheduled task, live feeds are the fallback
   market: { file: "market.js", maxAgeHours: 100 },
   events: {                        // fixed dates. BNM Monetary Policy Committee decision days and Federal Open Market Committee decision days
     mpc:  ["2027-01-21","2027-03-04","2027-05-06","2027-07-08","2027-09-09","2027-11-04"],
@@ -231,6 +232,15 @@ function loadCalendar(){
   });
 }
 let calData=null, marketData=null;
+function loadNewsFile(){
+  return new Promise(res=>{
+    const sc=document.createElement("script"); window.NEWSFEED=undefined;
+    sc.src=CONFIG.newsFile.file+"?t="+Date.now();
+    sc.onload=()=>{ const d=window.NEWSFEED; sc.remove(); res(d||null); };
+    sc.onerror=()=>{ sc.remove(); res(null); };
+    document.head.appendChild(sc);
+  });
+}
 function loadMarket(){
   return new Promise(res=>{
     const sc=document.createElement("script"); window.MARKET=undefined;
@@ -396,8 +406,15 @@ function catOf(x){
   return "BUSINESS";
 }
 async function refreshNews(){
-  const res=await Promise.allSettled(CONFIG.feeds.map(loadFeed));
-  const ok=res.filter(r=>r.status==="fulfilled").map(r=>r.value);
+  const NF=await loadNewsFile();
+  let ok;
+  if(NF&&NF.generated&&Array.isArray(NF.items)&&(Date.now()-Date.parse(NF.generated))/36e5<=CONFIG.newsFile.maxAgeHours&&NF.items.length){
+    const g=Date.parse(NF.generated);
+    ok=[NF.items.filter(i=>i&&i.summary&&CATS.includes(i.cat)).map((i,n)=>({src:norm(i.src||""),topic:i.cat==="GLOBAL"?"world":"biz",title:norm(i.summary),cat:i.cat,ts:g-n*60000}))];
+  }else{
+    const res=await Promise.allSettled(CONFIG.feeds.map(loadFeed));
+    ok=res.filter(r=>r.status==="fulfilled").map(r=>r.value);
+  }
   let rNote="";
   calData=await loadCalendar(); marketData=await loadMarket();
   const R=await loadResearch();
@@ -413,7 +430,7 @@ async function refreshNews(){
   }
   if(!ok.length){ setStatus("News feed blocked or offline. Open this file in a normal browser with internet."); if(!items.length){ blocked=true; render(0); } return; }
   const seen=new Set(), all=[].concat(...ok).filter(x=>x.title&&!seen.has(x.title)&&seen.add(x.title));
-  all.forEach(x=>{ x.cat=catOf(x); });
+  all.forEach(x=>{ if(!x.cat) x.cat=catOf(x); });
   const q={}; CATS.forEach(c=>{ q[c]=all.filter(x=>x.cat===c); if(c!=="BROKER") q[c].sort((a,b)=>(b.ts||0)-(a.ts||0)); });
   const mixed=[]; for(let n=0;n<60;n++){ let any=false; CATS.forEach(c=>{ const it=q[c].shift(); if(it){ mixed.push(it); any=true; } }); if(!any) break; }
   items=mixed.slice(0,48);
