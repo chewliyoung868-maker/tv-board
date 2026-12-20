@@ -55,7 +55,7 @@
 <div class="stage">
   <div class="frame"><div class="board" id="board"></div></div>
   <div class="status" id="status">Loading</div>
-  <div class="legend"><span><i style="background:var(--r)"></i>Urgent</span><span><i style="background:var(--g)"></i>Business and rates</span><span><i style="background:var(--o)"></i>Broker research</span><span><i style="background:var(--b)"></i>World</span><span><i style="background:var(--y)"></i>Weather</span><span><i style="background:var(--v)"></i>Countdown</span></div>
+  <div class="legend"><span><i style="background:var(--r)"></i>Urgent</span><span><i style="background:var(--g)"></i>Business and rates</span><span><i style="background:var(--o)"></i>Broker research</span><span><i style="background:var(--b)"></i>World</span><span><i style="background:var(--y)"></i>Weather</span><span><i style="background:var(--v)"></i>Countdown</span><span><i style="background:#eceae4"></i>Meeting</span></div>
 </div>
 <div class="hint">OK button for full screen and sound. Menu button mutes</div>
 
@@ -77,6 +77,7 @@ const CONFIG = {
     { name: "NEW YEAR",         date: "2027-01-01" },
     { name: "CHINESE NEW YEAR", date: "2027-02-06" }
   ],
+  calendar: { file: "calendar.js", maxAgeMinutes: 180 },
   research: { file: "sellside.js", maxPerFolder: 10, maxAgeHours: 120 },  // broker report titles, see sellside.js
   feeds: [                         // topic "biz" shows a green strip, "world" shows blue
     { name: "MALAY MAIL", topic: "biz",   url: "https://www.malaymail.com/feed/rss/money" },
@@ -197,6 +198,35 @@ function loadResearch(){
     document.head.appendChild(sc);
   });
 }
+function loadCalendar(){
+  return new Promise(res=>{
+    const sc=document.createElement("script"); window.CALENDAR=undefined;
+    sc.src=CONFIG.calendar.file+"?t="+Date.now();
+    sc.onload=()=>{ const d=window.CALENDAR; sc.remove(); res(d||null); };
+    sc.onerror=()=>{ sc.remove(); res(null); };
+    document.head.appendChild(sc);
+  });
+}
+let calData=null;
+function klNow(){
+  const o={}; new Intl.DateTimeFormat("en-GB",{timeZone:CONFIG.timeZone,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date()).forEach(x=>o[x.type]=x.value);
+  return {date:o.year+"-"+o.month+"-"+o.day,hm:o.hour+":"+o.minute};
+}
+const t12=hm=>{ let [h,m]=hm.split(":").map(Number); const ap=h>=12?"PM":"AM"; h=h%12||12; return h+":"+String(m).padStart(2,"0")+ap; };
+function meetingPages(){
+  const C=calData; if(!C||!C.generated||!Array.isArray(C.events)) return [];
+  if((Date.now()-Date.parse(C.generated))/6e4>CONFIG.calendar.maxAgeMinutes) return [];
+  const n=klNow(); if(C.date!==n.date) return [];
+  const evs=C.events.filter(e=>e&&e.start&&e.end&&e.end>n.hm).slice(0,5);
+  return evs.map((e,i)=>({type:"meeting",ev:e,i:i+1,n:evs.length}));
+}
+function meetingRows(pg){
+  const e=pg.ev, rows=[pg.n>1?"MEETING "+pg.i+"/"+pg.n:"MEETING", t12(e.start)+"-"+t12(e.end)];
+  const ls=wrap(norm(e.title||"MEETING"),NEWSW,3); ls.forEach(l=>rows.push(l));
+  const lo=e.loc?wrap(norm(e.loc).replace("CONFERENCE ROOM","ROOM").replace("MEETING ROOM","ROOM"),NEWSW,Math.max(1,ROWS-rows.length)):[];
+  lo.forEach(l=>rows.push(l)); while(rows.length<ROWS) rows.push("");
+  return {color:"W",rows};
+}
 function setStatus(t){ document.getElementById("status").textContent=t; }
 function stamp(){ return new Intl.DateTimeFormat("en-GB",{timeZone:CONFIG.timeZone,hour:"2-digit",minute:"2-digit",hour12:CONFIG.hour12}).format(new Date()); }
 
@@ -204,6 +234,7 @@ async function refreshNews(){
   const res=await Promise.allSettled(CONFIG.feeds.map(loadFeed));
   const ok=res.filter(r=>r.status==="fulfilled").map(r=>r.value);
   let rNote="";
+  calData=await loadCalendar();
   const R=await loadResearch();
   if(R && R.generated){
     const age=(Date.now()-Date.parse(R.generated))/36e5;
@@ -265,10 +296,11 @@ function todayParts(){
 }
 function daysTo(dateStr){ const [y,m,d]=dateStr.split("-").map(Number); return Math.round((Date.UTC(y,m-1,d)-todayParts())/864e5); }
 function buildPages(){
-  const specials=[];
-  if(weatherData) specials.push({type:"weather"});
-  if(fxData) specials.push({type:"money"});
-  CONFIG.countdowns.forEach(cd=>{ if(daysTo(cd.date)>=0) specials.push({type:"countdown",cd}); });
+  const specials=[], mp=meetingPages();
+  if(weatherData) specials.push([{type:"weather"}]);
+  if(fxData) specials.push([{type:"money"}]);
+  CONFIG.countdowns.forEach(cd=>{ if(daysTo(cd.date)>=0) specials.push([{type:"countdown",cd}]); });
+  if(mp.length){ if(specials.length) specials.forEach((a,i)=>specials[i]=mp.concat(a)); else specials.push(mp); }
   const out=[]; let s=0, n=0;
   items.forEach(it=>{
     if(true){
@@ -276,9 +308,9 @@ function buildPages(){
       for(let k=0;k<cnt;k++) out.push({type:"news",it,lines:ls.slice(k*(ROWS-1),(k+1)*(ROWS-1)),sub:k+1,subN:cnt});
     }else out.push({type:"news",it});
     n++;
-    if(specials.length && n%CONFIG.specialEvery===0) out.push(specials[s++%specials.length]);
+    if(specials.length && n%CONFIG.specialEvery===0) out.push(...specials[s++%specials.length]);
   });
-  if(!items.length) specials.forEach(sp=>out.push(sp));
+  if(!items.length) specials.forEach(sp=>out.push(...sp));
   pages=out;
 }
 function weatherRows(){
@@ -329,7 +361,7 @@ function compose(){
     for(let i=0;i<ROWS-1;i++) left[i+1]=lines[i]||"";
     strip=stripOf(pg.it.topic==="research"?"O":URGENT.test(pg.it.title)?"R":pg.it.topic==="biz"?"G":"B");
   }else{
-    const o=pg.type==="weather"?weatherRows():pg.type==="money"?moneyRows():countdownRows(pg.cd);
+    const o=pg.type==="weather"?weatherRows():pg.type==="money"?moneyRows():pg.type==="meeting"?meetingRows(pg):countdownRows(pg.cd);
     left=o.rows; strip=stripOf(o.color);
   }
   return left.map((l,i)=>pad(l,NEWSW)+strip[i]+right6[i]);
@@ -338,7 +370,7 @@ function render(base){ drawFrame(compose(),base); }
 
 /* the clock redraws only when the minute changes, flaps that do not change stay still */
 setInterval(()=>{ const T=timeParts(); const st=T.hm+T.ap+T.dm+(weatherData?weatherData.now+"/"+weatherData.code:""); if(st!==lastStamp){ lastStamp=st; render(0); } },1000);
-function pageKey(pg){ return pg?(pg.type+"|"+(pg.it?pg.it.title:pg.cd?pg.cd.name:"")+"|"+(pg.sub||0)):""; }
+function pageKey(pg){ return pg?(pg.type+"|"+(pg.it?pg.it.title:pg.cd?pg.cd.name:pg.ev?pg.ev.start+pg.ev.title:"")+"|"+(pg.sub||0)):""; }
 function pageMs(pg){ if(!pg) return CONFIG.pageSeconds*1000; if(pg.type==="news") return CONFIG.newsSeconds*1000/(pg.subN||1); return CONFIG.pageSeconds*1000; }
 let pageTimer=null;
 function schedule(){ clearTimeout(pageTimer); pageTimer=setTimeout(()=>{ if(pages.length){ pageNo++; render(0); } schedule(); },pageMs(currentPage())); }
