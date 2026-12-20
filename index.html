@@ -80,7 +80,7 @@ const CONFIG = {
     { name: "NIGHT",   from: "22:00", to: "05:25", pace: 0,  sound: 0,    bright: 0.25 }
   ],
   fastLimits: { news: 20, research: 12 },   // in a 30 second mode show only this many items so one full round fits the window
-  traffic: { key:"", refreshMinutes:5, homeName:"BUKIT RIMAU", workName:"MID VALLEY",
+  traffic: { key:"JRLuIJacKWKVEe7ihFIvzaWJs8JnwqUi", refreshMinutes:5, homeName:"BUKIT RIMAU", workName:"MID VALLEY",
              home:{lat:2.998,lon:101.529}, work:{lat:3.1177,lon:101.6772}, bbox:[101.44,2.95,101.72,3.16], toWorkUntil:"12:00", maxAgeMinutes:20 },
   market: { file: "market.js", maxAgeHours: 100 },
   events: {                        // fixed dates. BNM Monetary Policy Committee decision days and Federal Open Market Committee decision days
@@ -289,9 +289,9 @@ async function refreshTraffic(){
       const f=encodeURIComponent("{incidents{type,properties{iconCategory,magnitudeOfDelay,events{description},from,to,roadNumbers}}}");
       const iu="https://api.tomtom.com/traffic/services/5/incidentDetails?key="+T.key+"&bbox="+T.bbox.join(",")+"&fields="+f+"&language=en-GB&timeValidityFilter=present";
       const ij=await (await fetch(iu)).json();
-      inc=(ij.incidents||[]).map(i=>i.properties||{}).filter(p=>(p.magnitudeOfDelay>=2&&p.magnitudeOfDelay<=4)||p.iconCategory===1||p.iconCategory===8)
+      inc=(ij.incidents||[]).map(i=>i.properties||{}).filter(p=>p.roadNumbers&&p.roadNumbers.length&&((p.magnitudeOfDelay>=2&&p.magnitudeOfDelay<=3)||p.iconCategory===1||p.iconCategory===8))
         .sort((a,b)=>(b.magnitudeOfDelay||0)-(a.magnitudeOfDelay||0)).slice(0,3)
-        .map(p=>norm(((p.roadNumbers&&p.roadNumbers[0])||p.from||"ROAD")+" "+((p.events&&p.events[0]&&p.events[0].description)||"INCIDENT")+(p.to?" TO "+p.to:"")));
+        .map(p=>{ const fr=norm(String(p.from||"").replace(/\s*[\[(].*$/,"")); return norm(p.roadNumbers[0]+" "+((p.events&&p.events[0]&&p.events[0].description)||"INCIDENT"))+(fr&&fr.length<=15?" "+fr:""); });
     }catch(e){}
     trafficData={route,inc,at:Date.now()};
     const keep=pageKey(currentPage()); buildPages(); const at=keep?pages.findIndex(p=>pageKey(p)===keep):-1; if(at>=0) pageNo=at;
