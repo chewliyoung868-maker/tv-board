@@ -66,6 +66,7 @@ const CONFIG = {
   hour12: true,                    // false for 24 hour clock
   refreshMinutes: 10,              // news refresh
   pageSeconds: 60,                 // time each weather, money or countdown page stays
+  fast: { from: "05:30", to: "23:00", seconds: 30 },   // in this window every page changes every 30 seconds
   newsSeconds: 300,                // time each headline stays (5 minutes), shared by its parts if it runs over several pages
   specialEvery: 3,                 // a weather, rates or countdown page after every 3 headlines
   sound: true,                     // soft flip clicks, starts after the first OK press
@@ -300,17 +301,15 @@ function buildPages(){
   if(weatherData) specials.push([{type:"weather"}]);
   if(fxData) specials.push([{type:"money"}]);
   CONFIG.countdowns.forEach(cd=>{ if(daysTo(cd.date)>=0) specials.push([{type:"countdown",cd}]); });
-  if(mp.length){ if(specials.length) specials.forEach((a,i)=>specials[i]=mp.concat(a)); else specials.push(mp); }
-  const out=[]; let s=0, n=0;
+  const out=[]; let s=0, n=0, mi=0;
+  const slot=()=>{ if(mp.length) out.push(mp[mi++%mp.length]); };   /* one meeting after every piece of content */
   items.forEach(it=>{
-    if(true){
-      const ls=wrap(it.title,NEWSW,(ROWS-1)*3), cnt=Math.ceil(ls.length/(ROWS-1));
-      for(let k=0;k<cnt;k++) out.push({type:"news",it,lines:ls.slice(k*(ROWS-1),(k+1)*(ROWS-1)),sub:k+1,subN:cnt});
-    }else out.push({type:"news",it});
-    n++;
-    if(specials.length && n%CONFIG.specialEvery===0) out.push(...specials[s++%specials.length]);
+    const ls=wrap(it.title,NEWSW,(ROWS-1)*3), cnt=Math.ceil(ls.length/(ROWS-1));
+    for(let k=0;k<cnt;k++) out.push({type:"news",it,lines:ls.slice(k*(ROWS-1),(k+1)*(ROWS-1)),sub:k+1,subN:cnt});
+    slot(); n++;
+    if(specials.length && n%CONFIG.specialEvery===0){ out.push(...specials[s++%specials.length]); slot(); }
   });
-  if(!items.length) specials.forEach(sp=>out.push(...sp));
+  if(!items.length) specials.forEach(sp=>{ out.push(...sp); slot(); });
   pages=out; applyResume();
 }
 function weatherRows(){
@@ -371,7 +370,8 @@ function render(base){ drawFrame(compose(),base); }
 /* the clock redraws only when the minute changes, flaps that do not change stay still */
 setInterval(()=>{ const T=timeParts(); const st=T.hm+T.ap+T.dm+(weatherData?weatherData.now+"/"+weatherData.code:""); if(st!==lastStamp){ lastStamp=st; render(0); } },1000);
 function pageKey(pg){ return pg?(pg.type+"|"+(pg.it?pg.it.title:pg.cd?pg.cd.name:pg.ev?pg.ev.start+pg.ev.title:"")+"|"+(pg.sub||0)):""; }
-function pageMs(pg){ if(!pg) return CONFIG.pageSeconds*1000; if(pg.type==="news") return CONFIG.newsSeconds*1000/(pg.subN||1); return CONFIG.pageSeconds*1000; }
+function fastNow(){ const f=CONFIG.fast; if(!f) return false; const h=klNow().hm; return h>=f.from&&h<f.to; }
+function pageMs(pg){ if(fastNow()) return CONFIG.fast.seconds*1000; if(!pg) return CONFIG.pageSeconds*1000; if(pg.type==="news") return CONFIG.newsSeconds*1000/(pg.subN||1); return CONFIG.pageSeconds*1000; }
 let pageTimer=null, pageStart=Date.now(), resume=null; const loadAt=Date.now();
 try{ resume=JSON.parse(localStorage.getItem("flappos")||"null"); }catch(e){}
 function savePos(){ try{ localStorage.setItem("flappos",JSON.stringify({key:pageKey(currentPage()),t:pageStart})); }catch(e){} }
