@@ -452,8 +452,8 @@ function buildPages(){
   const slot=()=>{ if(mp.length) out.push(mp[mi++%mp.length]); };   /* one meeting after every piece of content */
   let list=items; const L=CONFIG.fastLimits;
   if(curMode.pace>0&&L){ let r=0,nw=0; list=items.filter(it=>it.topic==="research"?(r++<L.research):(nw++<L.news)); }
-  const tp=trafficPages(), tEvery=curMode.name==="MORNING"?4:curMode.name==="NIGHT"?0:6;
-  tp.forEach(u=>{ out.push(...u); slot(); });
+  const tp=trafficPages(), tEvery=curMode.name==="MORNING"?4:0;
+  if(tEvery) tp.forEach(u=>{ out.push(...u); slot(); });
   marketPages().forEach(u=>{ out.push(...u); slot(); });
   list.forEach(it=>{
     const ls=wrap(it.title,NEWSW,(ROWS-1)*3), cnt=Math.ceil(ls.length/(ROWS-1));
@@ -496,7 +496,20 @@ function timeParts(){
   return { hm:g("hour")+":"+g("minute"), ap:CONFIG.hour12?g("dayPeriod").toUpperCase().replace(/\./g,""):"",
            dow:norm(f("weekday")), dm:norm(f("day")+" "+f("month")) };
 }
-function currentPage(){ return pages.length?pages[((pageNo%pages.length)+pages.length)%pages.length]:null; }
+/* traffic report on every quarter hour (:00 :15 :30 :45), 45 seconds drive time then 45 seconds jams, not at night */
+const TSLOT=[{type:"traffic",k:"slot-t"},{type:"jams",k:"slot-j"}];
+function trafficSlot(){
+  const D=trafficData; if(!D||curMode.name==="NIGHT"||(Date.now()-D.at)/6e4>CONFIG.traffic.maxAgeMinutes) return null;
+  const d=new Date(), sec=(d.getUTCMinutes()%15)*60+d.getUTCSeconds();
+  return sec<45?TSLOT[0]:sec<90?TSLOT[1]:null;
+}
+let slotWas=null;
+function currentPage(){
+  const ts=trafficSlot();
+  if(ts){ if(!slotWas) slotWas=Date.now(); return ts; }
+  if(slotWas){ pageStart+=Date.now()-slotWas; slotWas=null; schedule(); }
+  return pages.length?pages[((pageNo%pages.length)+pages.length)%pages.length]:null;
+}
 function compose(){
   const T=timeParts(), RW=COLS-NEWSW-1;
   const right6=[ center(T.dow,RW), center(T.dm,RW), center(T.hm,RW), center(T.ap,RW),
@@ -521,7 +534,7 @@ function compose(){
 function render(base){ drawFrame(compose(),base); }
 
 /* the clock redraws only when the minute changes, flaps that do not change stay still */
-setInterval(()=>{ const T=timeParts(); const st=T.hm+T.ap+T.dm+(weatherData?weatherData.now+"/"+weatherData.code:""); if(st!==lastStamp){ lastStamp=st; render(0); } },1000);
+setInterval(()=>{ const T=timeParts(); const ts0=trafficSlot(); const st=(ts0?ts0.k:"")+T.hm+T.ap+T.dm+(weatherData?weatherData.now+"/"+weatherData.code:""); if(st!==lastStamp){ lastStamp=st; render(0); } },1000);
 function pageKey(pg){ return pg?(pg.type+"|"+(pg.it?pg.it.title:pg.cd?pg.cd.name:pg.ev?pg.ev.start+pg.ev.title:pg.k||"")+"|"+(pg.sub||0)):""; }
 function pageMs(pg){ if(curMode.pace>0) return curMode.pace*1000; if(!pg) return CONFIG.pageSeconds*1000; if(pg.type==="news") return CONFIG.newsSeconds*1000/(pg.subN||1); return CONFIG.pageSeconds*1000; }
 let pageTimer=null, pageStart=Date.now(), resume=null; const loadAt=Date.now();
@@ -546,7 +559,7 @@ function applyResume(){
   for(let n=0;n<2000;n++){ const d=pageMs(pages[idx]); if(el<d) break; el-=d; idx=(idx+1)%pages.length; }
   pageNo=idx; pageStart=Date.now()-el; resume=null; savePos();
 }
-function schedule(){ clearTimeout(pageTimer); const left=Math.max(500,pageMs(currentPage())-(Date.now()-pageStart)); pageTimer=setTimeout(()=>{ if(pages.length){ pageNo++; pageStart=Date.now(); render(0); savePos(); } schedule(); },left); }
+function schedule(){ clearTimeout(pageTimer); const left=Math.max(500,pageMs(currentPage())-(Date.now()-pageStart)); pageTimer=setTimeout(()=>{ if(pages.length&&!trafficSlot()){ pageNo++; pageStart=Date.now(); render(0); savePos(); } schedule(); },left); }
 schedule();
 
 /* ================= NIGHT MODE ================= */
