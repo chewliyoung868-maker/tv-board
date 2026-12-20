@@ -66,12 +66,28 @@ const CONFIG = {
   hour12: true,                    // false for 24 hour clock
   refreshMinutes: 10,              // news refresh
   pageSeconds: 60,                 // time each weather, money or countdown page stays
-  fast: { from: "05:30", to: "06:30", seconds: 30 },   // in this window every page changes every 30 seconds
   newsSeconds: 300,                // time each headline stays (5 minutes), shared by its parts if it runs over several pages
   specialEvery: 3,                 // a weather, rates or countdown page after every 3 headlines
   sound: true,                     // soft flip clicks, starts after the first OK press
   volume: 0.35,                    // 0 to 1
-  night: { start: 23, end: 6, brightness: 0.3, mute: false, volumeFactor: 0.5, softFrom: 0, softUntil: 5 },  // dim from 23 to 6 o'clock, sound at half volume from softFrom (0 = midnight) to end
+  /* time of day modes. pace 30 means every page changes every 30 seconds, 0 keeps the slow pace.
+     sound 0 is silent, 1 is full volume. bright below 1 dims the screen. Times are Kuala Lumpur time. */
+  modes: [
+    { name: "MORNING", from: "05:25", to: "06:30", pace: 30, sound: 1,    bright: 1    },
+    { name: "AWAY",    from: "06:30", to: "19:00", pace: 0,  sound: 0,    bright: 1    },
+    { name: "EVENING", from: "19:00", to: "22:00", pace: 30, sound: 0.5,  bright: 0.8  },
+    { name: "NIGHT",   from: "22:00", to: "05:25", pace: 0,  sound: 0,    bright: 0.25 }
+  ],
+  fastLimits: { news: 20, research: 12 },   // in a 30 second mode show only this many items so one full round fits the window
+  market: { file: "market.js", maxAgeHours: 100 },
+  events: {                        // fixed dates. BNM Monetary Policy Committee decision days and Federal Open Market Committee decision days
+    mpc:  ["2027-01-21","2027-03-04","2027-05-06","2027-07-08","2027-09-09","2027-11-04"],
+    fomc: ["2027-01-27","2027-03-17","2027-04-28","2027-06-09","2027-07-28","2027-09-15","2027-11-17"]
+  },
+  worldClock: [
+    { n: "MALAYSIA", tz: "Asia/Kuala_Lumpur" }, { n: "TOKYO", tz: "Asia/Tokyo" }, { n: "SYDNEY", tz: "Australia/Sydney" },
+    { n: "LONDON", tz: "Europe/London" }, { n: "NEW YORK", tz: "America/New_York" }
+  ],
   weather: { lat: 3.139, lon: 101.687 },
   currencies: ["USD", "SGD", "EUR", "CNY"],                   // up to 4, shown as ringgit per 1 unit
   countdowns: [                    // edit or add your own dates
@@ -91,7 +107,7 @@ const CONFIG = {
 const COLS=22, ROWS=6, NEWSW=15;   // news uses the left 15 columns, time uses the right 6
 
 /* ================= SOUND ================= */
-let nightNow=false, softNow=false;
+let curMode={name:"DAY",from:"00:00",to:"00:00",pace:0,sound:1,bright:1}, modeReady=false;
 let actx=null, clickBuf=null, soundOn=false, lastClick=0;
 function enableSound(){
   if(!CONFIG.sound||actx) { if(actx) actx.resume(); return; }
@@ -106,11 +122,11 @@ function enableSound(){
 function toggleMute(){ if(!actx){ enableSound(); return; } soundOn=!soundOn; setStatusExtra(); }
 function setStatusExtra(){ const st=document.getElementById("status"); if(st) st.dataset.snd=soundOn?"Sound on":"Sound off"; }
 function click(){
-  if(!soundOn||!actx||(nightNow&&CONFIG.night.mute)) return;
+  if(!soundOn||!actx||curMode.sound<=0) return;
   const t=actx.currentTime; if(t-lastClick<0.028) return; lastClick=t;
   const src=actx.createBufferSource(); src.buffer=clickBuf; src.playbackRate.value=0.85+Math.random()*0.4;
   const hp=actx.createBiquadFilter(); hp.type="highpass"; hp.frequency.value=700;
-  const g=actx.createGain(); g.gain.value=CONFIG.volume*(softNow?(CONFIG.night.volumeFactor||1):1);
+  const g=actx.createGain(); g.gain.value=CONFIG.volume*curMode.sound;
   src.connect(hp); hp.connect(g); g.connect(actx.destination); src.start(t);
 }
 
@@ -208,7 +224,16 @@ function loadCalendar(){
     document.head.appendChild(sc);
   });
 }
-let calData=null;
+let calData=null, marketData=null;
+function loadMarket(){
+  return new Promise(res=>{
+    const sc=document.createElement("script"); window.MARKET=undefined;
+    sc.src=CONFIG.market.file+"?t="+Date.now();
+    sc.onload=()=>{ const d=window.MARKET; sc.remove(); res(d||null); };
+    sc.onerror=()=>{ sc.remove(); res(null); };
+    document.head.appendChild(sc);
+  });
+}
 function klNow(){
   const o={}; new Intl.DateTimeFormat("en-GB",{timeZone:CONFIG.timeZone,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date()).forEach(x=>o[x.type]=x.value);
   return {date:o.year+"-"+o.month+"-"+o.day,hm:o.hour+":"+o.minute};
@@ -220,6 +245,82 @@ function meetingPages(){
   const n=klNow(); if(C.date!==n.date) return [];
   const evs=C.events.filter(e=>e&&e.start&&e.end&&e.end>n.hm).slice(0,5);
   return evs.map((e,i)=>({type:"meeting",ev:e,i:i+1,n:evs.length}));
+}
+const MARKET_TYPES=new Set(["yield","mkts","events","auction","lastauc","releases","alert","brief","world"]);
+const dLine=ds=>{ const [y,m,d]=ds.split("-").map(Number); return new Date(Date.UTC(y,m-1,d)).toLocaleDateString("en-GB",{weekday:"short",timeZone:"UTC"}).toUpperCase()+" "+d+" "+MONTHS[m-1]; };
+const dShort=ds=>{ const [y,m,d]=ds.split("-").map(Number); return d+" "+MONTHS[m-1]; };
+const fitRow=(a,b)=>pad(a,Math.max(0,NEWSW-String(b).length))+b;
+const sgn=n=>(n>=0?"+":"-")+Math.abs(Math.round(n));
+function marketPages(){
+  const M=marketData, out=[];
+  const fresh=M&&M.generated&&(Date.now()-Date.parse(M.generated))/36e5<=CONFIG.market.maxAgeHours;
+  if(fresh){
+    (M.alerts||[]).filter(a=>a&&a.text).slice(0,3).forEach((a,i)=>out.push([{type:"alert",k:"al"+i+a.text,a}]));
+    const br=(M.briefing||[]).filter(Boolean).slice(0,3);
+    br.forEach((t,i)=>out.push([{type:"brief",k:"br"+i+t,t,i:i+1,n:br.length}]));
+    if(M.yields&&M.yields.mgs10) out.push([{type:"yield",k:"yield"}]);
+    if(M.markets) out.push([{type:"mkts",k:"mkts"}]);
+    if(M.auction&&M.auction.next) out.push([{type:"auction",k:"auc"}]);
+    if(M.auction&&M.auction.last) out.push([{type:"lastauc",k:"lauc"}]);
+    if((M.releases||[]).length) out.push([{type:"releases",k:"rel"}]);
+  }
+  out.push([{type:"events",k:"ev"}]);
+  out.push([{type:"world",k:"wc"}]);
+  return out;
+}
+function nextDate(list){ return list.find(d=>daysTo(d)>=0); }
+function marketRows(pg){
+  const M=marketData||{}, Y=M.yields||{}, K=M.markets||{}, A=M.auction||{};
+  if(pg.type==="yield"){
+    const row=(l,o)=>o?pad(l,6)+o.v.toFixed(3).padStart(6)+(o.c==null?"":sgn(o.c)).padStart(3):"";
+    const sp=(Y.mgs10&&Y.ust10)?Math.round((Y.mgs10.v-Y.ust10.v)*100):null;
+    return {color:"G",rows:[fitRow("YIELDS",Y.asof?dShort(Y.asof):""),row("MGS3Y",Y.mgs3),row("MGS5Y",Y.mgs5),row("MGS10Y",Y.mgs10),row("UST10Y",Y.ust10),sp==null?"":pad("SPREAD",6)+String(sp).padStart(6)+"BP".padStart(3)]};
+  }
+  if(pg.type==="mkts"){
+    const row=(l,v)=>v==null?"":pad(l,8)+String(v).padStart(7);
+    return {color:"G",rows:[fitRow("MARKETS",K.asof?dShort(K.asof):""),row("USD/MYR",K.usdmyr&&K.usdmyr.toFixed(4)),row("DXY",K.dxy&&K.dxy.toFixed(2)),row("BRENT",K.brent&&K.brent.toFixed(1)),row("GOLD",K.gold&&Math.round(K.gold)),K.fedhike==null?"":row("FED HIKE",Math.round(K.fedhike)+"%")]};
+  }
+  if(pg.type==="events"){
+    const rows=[], add=(name,ds)=>{ if(!ds){ rows.push("",""); rows.push(""); return; } const n=daysTo(ds); rows.push(name,dLine(ds)+" "+ds.slice(0,4),n===0?"TODAY":"IN "+n+(n===1?" DAY":" DAYS")); };
+    add("NEXT BNM MPC",nextDate(CONFIG.events.mpc)); add("NEXT FOMC",nextDate(CONFIG.events.fomc));
+    return {color:"V",rows};
+  }
+  if(pg.type==="auction"){
+    const a=A.next, nm=wrap(norm(a.name||""),NEWSW,3);
+    return {color:"G",rows:["NEXT AUCTION",dLine(a.date),...nm,a.size?norm(a.size):""].concat(["","",""]).slice(0,ROWS)};
+  }
+  if(pg.type==="lastauc"){
+    const a=A.last, nm=wrap(norm(a.name||""),NEWSW,2);
+    const rows=["LAST AUCTION",dLine(a.date)]; nm.forEach(l=>rows.push(l)); while(rows.length<4) rows.push("");
+    rows.push(a.btc?"BID COVER "+a.btc+"X":""); rows.push(a.avg?"AVG "+a.avg+"%":"");
+    return {color:"G",rows:rows.slice(0,ROWS)};
+  }
+  if(pg.type==="releases"){
+    const rows=["DATA AHEAD"]; (M.releases||[]).slice(0,5).forEach(r=>rows.push(pad(dShort(r.date),7)+norm(r.label).slice(0,8)));
+    return {color:"G",rows};
+  }
+  if(pg.type==="alert"){
+    const a=pg.a, ls=wrap(norm(a.text),NEWSW,5);
+    return {color:"R",rows:[("ALERT "+norm(a.src||"")).slice(0,NEWSW),...ls]};
+  }
+  if(pg.type==="brief"){
+    const ls=wrap(norm(pg.t),NEWSW,5);
+    return {color:"O",rows:[fitRow("BRIEF",pg.i+"/"+pg.n),...ls]};
+  }
+  if(pg.type==="world"){
+    const now=new Date(), fmt=(tz,o)=>new Intl.DateTimeFormat("en-GB",Object.assign({timeZone:tz},o)).format(now);
+    const klDay=fmt(CONFIG.timeZone,{day:"2-digit",month:"2-digit",year:"numeric"});
+    const rows=["WORLD CLOCK"];
+    CONFIG.worldClock.forEach(c=>{
+      const hm=fmt(c.tz,{hour:"2-digit",minute:"2-digit",hourCycle:"h23"}), [h,m]=hm.split(":").map(Number);
+      const t=String(h).padStart(2,"0")+":"+String(m).padStart(2,"0");
+      const d=fmt(c.tz,{day:"2-digit",month:"2-digit",year:"numeric"}); const [a,b,y]=d.split("/").map(Number), [a2,b2,y2]=klDay.split("/").map(Number);
+      const diff=Date.UTC(y,b-1,a)-Date.UTC(y2,b2-1,a2);
+      rows.push(pad(c.n,8)+" "+t+(diff>0?"+":diff<0?"-":" "));
+    });
+    return {color:"B",rows};
+  }
+  return {color:"W",rows:[]};
 }
 function meetingRows(pg){
   const e=pg.ev, rows=[pg.n>1?"MEETING "+pg.i+"/"+pg.n:"MEETING", t12(e.start)+"-"+t12(e.end)];
@@ -235,7 +336,7 @@ async function refreshNews(){
   const res=await Promise.allSettled(CONFIG.feeds.map(loadFeed));
   const ok=res.filter(r=>r.status==="fulfilled").map(r=>r.value);
   let rNote="";
-  calData=await loadCalendar();
+  calData=await loadCalendar(); marketData=await loadMarket();
   const R=await loadResearch();
   if(R && R.generated){
     const age=(Date.now()-Date.parse(R.generated))/36e5;
@@ -303,13 +404,16 @@ function buildPages(){
   CONFIG.countdowns.forEach(cd=>{ if(daysTo(cd.date)>=0) specials.push([{type:"countdown",cd}]); });
   const out=[]; let s=0, n=0, mi=0;
   const slot=()=>{ if(mp.length) out.push(mp[mi++%mp.length]); };   /* one meeting after every piece of content */
-  items.forEach(it=>{
+  let list=items; const L=CONFIG.fastLimits;
+  if(curMode.pace>0&&L){ let r=0,nw=0; list=items.filter(it=>it.topic==="research"?(r++<L.research):(nw++<L.news)); }
+  marketPages().forEach(u=>{ out.push(...u); slot(); });
+  list.forEach(it=>{
     const ls=wrap(it.title,NEWSW,(ROWS-1)*3), cnt=Math.ceil(ls.length/(ROWS-1));
     for(let k=0;k<cnt;k++) out.push({type:"news",it,lines:ls.slice(k*(ROWS-1),(k+1)*(ROWS-1)),sub:k+1,subN:cnt});
     slot(); n++;
     if(specials.length && n%CONFIG.specialEvery===0){ out.push(...specials[s++%specials.length]); slot(); }
   });
-  if(!items.length) specials.forEach(sp=>{ out.push(...sp); slot(); });
+  if(!list.length) specials.forEach(sp=>{ out.push(...sp); slot(); });
   pages=out; applyResume();
 }
 function weatherRows(){
@@ -360,7 +464,7 @@ function compose(){
     for(let i=0;i<ROWS-1;i++) left[i+1]=lines[i]||"";
     strip=stripOf(pg.it.topic==="research"?"O":URGENT.test(pg.it.title)?"R":pg.it.topic==="biz"?"G":"B");
   }else{
-    const o=pg.type==="weather"?weatherRows():pg.type==="money"?moneyRows():pg.type==="meeting"?meetingRows(pg):countdownRows(pg.cd);
+    const o=pg.type==="weather"?weatherRows():pg.type==="money"?moneyRows():pg.type==="meeting"?meetingRows(pg):MARKET_TYPES.has(pg.type)?marketRows(pg):countdownRows(pg.cd);
     left=o.rows; strip=stripOf(o.color);
   }
   return left.map((l,i)=>pad(l,NEWSW)+strip[i]+right6[i]);
@@ -369,9 +473,8 @@ function render(base){ drawFrame(compose(),base); }
 
 /* the clock redraws only when the minute changes, flaps that do not change stay still */
 setInterval(()=>{ const T=timeParts(); const st=T.hm+T.ap+T.dm+(weatherData?weatherData.now+"/"+weatherData.code:""); if(st!==lastStamp){ lastStamp=st; render(0); } },1000);
-function pageKey(pg){ return pg?(pg.type+"|"+(pg.it?pg.it.title:pg.cd?pg.cd.name:pg.ev?pg.ev.start+pg.ev.title:"")+"|"+(pg.sub||0)):""; }
-function fastNow(){ const f=CONFIG.fast; if(!f) return false; const h=klNow().hm; return h>=f.from&&h<f.to; }
-function pageMs(pg){ if(fastNow()) return CONFIG.fast.seconds*1000; if(!pg) return CONFIG.pageSeconds*1000; if(pg.type==="news") return CONFIG.newsSeconds*1000/(pg.subN||1); return CONFIG.pageSeconds*1000; }
+function pageKey(pg){ return pg?(pg.type+"|"+(pg.it?pg.it.title:pg.cd?pg.cd.name:pg.ev?pg.ev.start+pg.ev.title:pg.k||"")+"|"+(pg.sub||0)):""; }
+function pageMs(pg){ if(curMode.pace>0) return curMode.pace*1000; if(!pg) return CONFIG.pageSeconds*1000; if(pg.type==="news") return CONFIG.newsSeconds*1000/(pg.subN||1); return CONFIG.pageSeconds*1000; }
 let pageTimer=null, pageStart=Date.now(), resume=null; const loadAt=Date.now();
 try{ resume=JSON.parse(localStorage.getItem("flappos")||"null"); }catch(e){}
 function savePos(){ try{ localStorage.setItem("flappos",JSON.stringify({key:pageKey(currentPage()),t:pageStart})); }catch(e){} }
@@ -388,17 +491,18 @@ function schedule(){ clearTimeout(pageTimer); const left=Math.max(500,pageMs(cur
 schedule();
 
 /* ================= NIGHT MODE ================= */
-function checkNight(){
-  const h=+new Intl.DateTimeFormat("en-GB",{timeZone:CONFIG.timeZone,hour:"2-digit",hour12:false}).format(new Date())%24;
-  const {start,end}=CONFIG.night;
-  nightNow = start>end ? (h>=start||h<end) : (h>=start&&h<end);
-  const sf=CONFIG.night.softFrom;
-  const su=CONFIG.night.softUntil;
-  softNow = sf>su ? (h>=sf||h<su) : (h>=sf&&h<su);
-  document.body.classList.toggle("night",nightNow);
-  document.body.style.setProperty("--nb",CONFIG.night.brightness);
+function modeNow(){
+  const hm=klNow().hm;
+  return CONFIG.modes.find(m=>m.from<=m.to?(hm>=m.from&&hm<m.to):(hm>=m.from||hm<m.to))||CONFIG.modes[0];
 }
-checkNight(); setInterval(checkNight,30000);
+function checkMode(){
+  const m=modeNow(), changed=m.name!==curMode.name; curMode=m;
+  document.body.classList.toggle("night",m.bright<1);
+  document.body.style.setProperty("--nb",m.bright);
+  if(changed&&modeReady){ buildPages(); pageNo=0; pageStart=Date.now(); render(0); savePos(); schedule(); }
+  modeReady=true;
+}
+checkMode(); setInterval(checkMode,30000);
 
 /* ================= START ================= */
 try{ const c=JSON.parse(localStorage.getItem("flapnews3")||"[]"); if(c.length){ items=c; buildPages(); } }catch(e){}

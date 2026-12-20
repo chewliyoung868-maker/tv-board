@@ -1,0 +1,2 @@
+/* Market data for the board. Internal use only. */
+window.MARKET = {"generated": "2026-12-21T01:19:57+08:00", "yields": {"asof": "2026-12-10", "mgs3": {"v": 3.42, "c": 0}, "mgs5": {"v": 3.602, "c": 0}, "mgs10": {"v": 3.833, "c": 0}, "ust10": {"v": 4.93, "c": -1}}, "markets": {"asof": "2026-12-10", "usdmyr": 4.1435, "dxy": 105.71, "brent": 89.81, "gold": 3718.9, "fedhike": 100.0}, "auction": {}, "releases": [], "alerts": [], "briefing": []};
