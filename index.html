@@ -69,7 +69,7 @@ const CONFIG = {
   specialEvery: 3,                 // a weather, rates or countdown page after every 3 headlines
   sound: true,                     // soft flip clicks, starts after the first OK press
   volume: 0.35,                    // 0 to 1
-  night: { start: 23, end: 6, brightness: 0.3, mute: false, volumeFactor: 0.5 },  // dim from 23 to 6 o'clock, sound at half volume
+  night: { start: 23, end: 6, brightness: 0.3, mute: false, volumeFactor: 0.5, softFrom: 0 },  // dim from 23 to 6 o'clock, sound at half volume from softFrom (0 = midnight) to end
   weather: { lat: 3.139, lon: 101.687 },
   currencies: ["USD", "SGD", "EUR", "CNY"],                   // up to 4, shown as ringgit per 1 unit
   countdowns: [                    // edit or add your own dates
@@ -88,7 +88,7 @@ const CONFIG = {
 const COLS=22, ROWS=6, NEWSW=15;   // news uses the left 15 columns, time uses the right 6
 
 /* ================= SOUND ================= */
-let nightNow=false;
+let nightNow=false, softNow=false;
 let actx=null, clickBuf=null, soundOn=false, lastClick=0;
 function enableSound(){
   if(!CONFIG.sound||actx) { if(actx) actx.resume(); return; }
@@ -107,7 +107,7 @@ function click(){
   const t=actx.currentTime; if(t-lastClick<0.028) return; lastClick=t;
   const src=actx.createBufferSource(); src.buffer=clickBuf; src.playbackRate.value=0.85+Math.random()*0.4;
   const hp=actx.createBiquadFilter(); hp.type="highpass"; hp.frequency.value=700;
-  const g=actx.createGain(); g.gain.value=CONFIG.volume*(nightNow?(CONFIG.night.volumeFactor||1):1);
+  const g=actx.createGain(); g.gain.value=CONFIG.volume*(softNow?(CONFIG.night.volumeFactor||1):1);
   src.connect(hp); hp.connect(g); g.connect(actx.destination); src.start(t);
 }
 
@@ -344,6 +344,8 @@ function checkNight(){
   const h=+new Intl.DateTimeFormat("en-GB",{timeZone:CONFIG.timeZone,hour:"2-digit",hour12:false}).format(new Date())%24;
   const {start,end}=CONFIG.night;
   nightNow = start>end ? (h>=start||h<end) : (h>=start&&h<end);
+  const sf=CONFIG.night.softFrom;
+  softNow = sf>end ? (h>=sf||h<end) : (h>=sf&&h<end);
   document.body.classList.toggle("night",nightNow);
   document.body.style.setProperty("--nb",CONFIG.night.brightness);
 }
