@@ -69,7 +69,7 @@ const CONFIG = {
   specialEvery: 3,                 // a weather, rates or countdown page after every 3 headlines
   sound: true,                     // soft flip clicks, starts after the first OK press
   volume: 0.35,                    // 0 to 1
-  night: { start: 23, end: 6, brightness: 0.3, mute: false, volumeFactor: 0.5, softFrom: 0 },  // dim from 23 to 6 o'clock, sound at half volume from softFrom (0 = midnight) to end
+  night: { start: 23, end: 6, brightness: 0.3, mute: false, volumeFactor: 0.5, softFrom: 0, softUntil: 5 },  // dim from 23 to 6 o'clock, sound at half volume from softFrom (0 = midnight) to end
   weather: { lat: 3.139, lon: 101.687 },
   currencies: ["USD", "SGD", "EUR", "CNY"],                   // up to 4, shown as ringgit per 1 unit
   countdowns: [                    // edit or add your own dates
@@ -345,7 +345,8 @@ function checkNight(){
   const {start,end}=CONFIG.night;
   nightNow = start>end ? (h>=start||h<end) : (h>=start&&h<end);
   const sf=CONFIG.night.softFrom;
-  softNow = sf>end ? (h>=sf||h<end) : (h>=sf&&h<end);
+  const su=CONFIG.night.softUntil;
+  softNow = sf>su ? (h>=sf||h<su) : (h>=sf&&h<su);
   document.body.classList.toggle("night",nightNow);
   document.body.style.setProperty("--nb",CONFIG.night.brightness);
 }
