@@ -67,7 +67,7 @@ const CONFIG = {
   hour12: true,                    // false for 24 hour clock
   refreshMinutes: 10,              // news refresh
   pageSeconds: 60,                 // time each weather, money or countdown page stays
-  newsSeconds: 300,                // time each headline stays (5 minutes), shared by its parts if it runs over several pages
+  newsSeconds: 60,                // time each headline stays (1 minute), shared by its parts if it runs over several pages
   specialEvery: 3,                 // a weather, rates or countdown page after every 3 headlines
   sound: true,                     // soft flip clicks, starts after the first OK press
   volume: 0.35,                    // 0 to 1
@@ -445,7 +445,6 @@ function todayParts(){
 function daysTo(dateStr){ const [y,m,d]=dateStr.split("-").map(Number); return Math.round((Date.UTC(y,m-1,d)-todayParts())/864e5); }
 function buildPages(){
   const specials=[], mp=meetingPages();
-  if(weatherData) specials.push([{type:"weather"}]);
   if(fxData) specials.push([{type:"money"}]);
   CONFIG.countdowns.forEach(cd=>{ if(daysTo(cd.date)>=0) specials.push([{type:"countdown",cd}]); });
   const out=[]; let s=0, n=0, mi=0;
@@ -496,12 +495,19 @@ function timeParts(){
   return { hm:g("hour")+":"+g("minute"), ap:CONFIG.hour12?g("dayPeriod").toUpperCase().replace(/\./g,""):"",
            dow:norm(f("weekday")), dm:norm(f("day")+" "+f("month")) };
 }
-/* traffic report on every quarter hour (:00 :15 :30 :45), 45 seconds drive time then 45 seconds jams, not at night */
-const TSLOT=[{type:"traffic",k:"slot-t"},{type:"jams",k:"slot-j"}];
+/* timed overlays on the clock. Traffic on :00 :15 :30 :45 (45s drive time, 45s jams). Weather (45s) on every 5 minutes
+   except :15, and right after the traffic pages on :00 :30 :45. No traffic at night. */
+const TSLOT=[{type:"traffic",k:"slot-t"},{type:"jams",k:"slot-j"},{type:"weather",k:"slot-w"}];
 function trafficSlot(){
-  const D=trafficData; if(!D||curMode.name==="NIGHT"||(Date.now()-D.at)/6e4>CONFIG.traffic.maxAgeMinutes) return null;
-  const d=new Date(), sec=(d.getUTCMinutes()%15)*60+d.getUTCSeconds();
-  return sec<45?TSLOT[0]:sec<90?TSLOT[1]:null;
+  const D=trafficData, tOK=!!D&&curMode.name!=="NIGHT"&&(Date.now()-D.at)/6e4<=CONFIG.traffic.maxAgeMinutes;
+  const d=new Date(), t=d.getUTCMinutes()*60+d.getUTCSeconds(), k=Math.floor(t/300), rel=t-k*300, quarter=(k%3===0);
+  if(quarter&&tOK){
+    if(rel<45) return TSLOT[0]; if(rel<90) return TSLOT[1];
+    if(k!==3&&weatherData&&rel<135) return TSLOT[2];
+    return null;
+  }
+  if(k!==3&&weatherData&&rel<45) return TSLOT[2];
+  return null;
 }
 let slotWas=null;
 function currentPage(){
