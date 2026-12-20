@@ -65,7 +65,8 @@ const CONFIG = {
   timeZone: "Asia/Kuala_Lumpur",
   hour12: true,                    // false for 24 hour clock
   refreshMinutes: 10,              // news refresh
-  pageSeconds: 60,                 // time each page stays on the board
+  pageSeconds: 60,                 // time each weather, money or countdown page stays
+  newsSeconds: 300,                // time each headline stays (5 minutes), shared by its parts if it runs over several pages
   specialEvery: 3,                 // a weather, rates or countdown page after every 3 headlines
   sound: true,                     // soft flip clicks, starts after the first OK press
   volume: 0.35,                    // 0 to 1
@@ -220,7 +221,7 @@ async function refreshNews(){
   const seen=new Set();
   items=mixed.filter(x=>x.title&&!seen.has(x.title)&&seen.add(x.title)).slice(0,48);
   try{ localStorage.setItem("flapnews3",JSON.stringify(items)); }catch(e){}
-  blocked=false; buildPages(); pageNo=0; render(0);
+  blocked=false; const keep=pageKey(currentPage()); buildPages(); const at=keep?pages.findIndex(p=>pageKey(p)===keep):-1; if(at>=0) pageNo=at; else if(!pages.length||pageNo>=pages.length) pageNo=0; render(0); schedule();
   setStatus("Updated "+stamp()+rNote);
 }
 
@@ -337,7 +338,11 @@ function render(base){ drawFrame(compose(),base); }
 
 /* the clock redraws only when the minute changes, flaps that do not change stay still */
 setInterval(()=>{ const T=timeParts(); const st=T.hm+T.ap+T.dm+(weatherData?weatherData.now+"/"+weatherData.code:""); if(st!==lastStamp){ lastStamp=st; render(0); } },1000);
-setInterval(()=>{ if(pages.length){ pageNo++; render(0); } },CONFIG.pageSeconds*1000);
+function pageKey(pg){ return pg?(pg.type+"|"+(pg.it?pg.it.title:pg.cd?pg.cd.name:"")+"|"+(pg.sub||0)):""; }
+function pageMs(pg){ if(!pg) return CONFIG.pageSeconds*1000; if(pg.type==="news") return CONFIG.newsSeconds*1000/(pg.subN||1); return CONFIG.pageSeconds*1000; }
+let pageTimer=null;
+function schedule(){ clearTimeout(pageTimer); pageTimer=setTimeout(()=>{ if(pages.length){ pageNo++; render(0); } schedule(); },pageMs(currentPage())); }
+schedule();
 
 /* ================= NIGHT MODE ================= */
 function checkNight(){
@@ -364,8 +369,8 @@ setInterval(refreshFx,60*60*1000);
 addEventListener("keydown",e=>{
   if(e.key==="m"||e.key==="M"||e.key==="ContextMenu"||e.key==="MediaPlayPause"){ toggleMute(); return; }
   if(e.key==="Enter"||e.key===" "){ enableSound(); if(document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.().catch(()=>{}); }
-  if(e.key==="ArrowRight"||e.key==="ArrowDown"){ pageNo++; render(0); }
-  if(e.key==="ArrowLeft"||e.key==="ArrowUp"){ pageNo--; render(0); }
+  if(e.key==="ArrowRight"||e.key==="ArrowDown"){ pageNo++; render(0); schedule(); }
+  if(e.key==="ArrowLeft"||e.key==="ArrowUp"){ pageNo--; render(0); schedule(); }
 });
 addEventListener("click",()=>{ enableSound(); document.documentElement.requestFullscreen?.().catch(()=>{}); });
 try{ navigator.wakeLock?.request("screen").catch(()=>{}); }catch(e){}
