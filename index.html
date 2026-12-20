@@ -80,6 +80,8 @@ const CONFIG = {
     { name: "NIGHT",   from: "22:00", to: "05:25", pace: 0,  sound: 0,    bright: 0.25 }
   ],
   fastLimits: { news: 20, research: 12 },   // in a 30 second mode show only this many items so one full round fits the window
+  traffic: { key:"", refreshMinutes:5, homeName:"BUKIT RIMAU", workName:"MID VALLEY",
+             home:{lat:2.998,lon:101.529}, work:{lat:3.1177,lon:101.6772}, bbox:[101.44,2.95,101.72,3.16], toWorkUntil:"12:00", maxAgeMinutes:20 },
   market: { file: "market.js", maxAgeHours: 100 },
   events: {                        // fixed dates. BNM Monetary Policy Committee decision days and Federal Open Market Committee decision days
     mpc:  ["2027-01-21","2027-03-04","2027-05-06","2027-07-08","2027-09-09","2027-11-04"],
@@ -249,7 +251,7 @@ function meetingPages(){
   const evs=C.events.filter(e=>e&&e.start&&e.end&&e.end>n.hm).slice(0,5);
   return evs.map((e,i)=>({type:"meeting",ev:e,i:i+1,n:evs.length}));
 }
-const MARKET_TYPES=new Set(["yield","mkts","events","auction","lastauc","releases","alert","brief","world"]);
+const MARKET_TYPES=new Set(["traffic","jams","yield","mkts","events","auction","lastauc","releases","alert","brief","world"]);
 const dLine=ds=>{ const [y,m,d]=ds.split("-").map(Number); return new Date(Date.UTC(y,m-1,d)).toLocaleDateString("en-GB",{weekday:"short",timeZone:"UTC"}).toUpperCase()+" "+d+" "+MONTHS[m-1]; };
 const dShort=ds=>{ const [y,m,d]=ds.split("-").map(Number); return d+" "+MONTHS[m-1]; };
 const fitRow=(a,b)=>pad(a,Math.max(0,NEWSW-String(b).length))+b;
@@ -270,6 +272,47 @@ function marketPages(){
   out.push([{type:"events",k:"ev"}]);
   out.push([{type:"world",k:"wc"}]);
   return out;
+}
+
+/* ===== traffic (TomTom live data, needs CONFIG.traffic.key) ===== */
+let trafficData=null;
+function trafficDir(){ return klNow().hm<CONFIG.traffic.toWorkUntil?"toWork":"toHome"; }
+async function refreshTraffic(){
+  const T=CONFIG.traffic; if(!T.key) return;
+  try{
+    const dir=trafficDir(), A=dir==="toWork"?T.home:T.work, B=dir==="toWork"?T.work:T.home;
+    const ru="https://api.tomtom.com/routing/1/calculateRoute/"+A.lat+","+A.lon+":"+B.lat+","+B.lon+"/json?key="+T.key+"&traffic=true&travelMode=car&computeTravelTimeFor=all";
+    const rj=await (await fetch(ru)).json(); const sm=rj.routes[0].summary;
+    const route={dir, time:Math.round(sm.travelTimeInSeconds/60), free:Math.round((sm.noTrafficTravelTimeInSeconds||sm.travelTimeInSeconds-(sm.trafficDelayInSeconds||0))/60)};
+    let inc=[];
+    try{
+      const f=encodeURIComponent("{incidents{type,properties{iconCategory,magnitudeOfDelay,events{description},from,to,roadNumbers}}}");
+      const iu="https://api.tomtom.com/traffic/services/5/incidentDetails?key="+T.key+"&bbox="+T.bbox.join(",")+"&fields="+f+"&language=en-GB&timeValidityFilter=present";
+      const ij=await (await fetch(iu)).json();
+      inc=(ij.incidents||[]).map(i=>i.properties||{}).filter(p=>(p.magnitudeOfDelay>=2&&p.magnitudeOfDelay<=4)||p.iconCategory===1||p.iconCategory===8)
+        .sort((a,b)=>(b.magnitudeOfDelay||0)-(a.magnitudeOfDelay||0)).slice(0,3)
+        .map(p=>norm(((p.roadNumbers&&p.roadNumbers[0])||p.from||"ROAD")+" "+((p.events&&p.events[0]&&p.events[0].description)||"INCIDENT")+(p.to?" TO "+p.to:"")));
+    }catch(e){}
+    trafficData={route,inc,at:Date.now()};
+    const keep=pageKey(currentPage()); buildPages(); const at=keep?pages.findIndex(p=>pageKey(p)===keep):-1; if(at>=0) pageNo=at;
+  }catch(e){}
+}
+function trafficPages(){
+  const D=trafficData; if(!D||curMode.name==="NIGHT"||(Date.now()-D.at)/6e4>CONFIG.traffic.maxAgeMinutes) return [];
+  return [[{type:"traffic",k:"tr"+D.route.dir+D.route.time}],[{type:"jams",k:"jm"+D.inc.join("|").length}]];
+}
+function trafficRows(pg){
+  const D=trafficData||{route:{},inc:[]}, T=CONFIG.traffic;
+  if(pg.type==="traffic"){
+    const R=D.route, to=R.dir==="toWork", extra=R.time-R.free, ratio=R.free?extra/R.free:0;
+    const color=ratio<.15?"G":ratio<.4?"Y":"R";
+    return {color,rows:["TRAFFIC",to?"TO "+T.workName:"TO "+T.homeName,R.time+" MIN NOW","NORMAL "+R.free+" MIN",extra>=3?"+"+extra+" MIN SLOWER":"ROADS CLEAR",""]};
+  }
+  const rows=["TRAFFIC JAMS"];
+  if(!D.inc.length){ rows.push("NO MAJOR JAMS","ON THE ROUTE"); return {color:"G",rows}; }
+  const per=D.inc.length>=3?[1,2,2]:D.inc.length===2?[2,3]:[4];
+  D.inc.forEach((t,i)=>wrap(t,NEWSW,per[i]).forEach(l=>rows.push(l)));
+  return {color:"R",rows:rows.slice(0,ROWS)};
 }
 function nextDate(list){ return list.find(d=>daysTo(d)>=0); }
 function marketRows(pg){
@@ -409,11 +452,14 @@ function buildPages(){
   const slot=()=>{ if(mp.length) out.push(mp[mi++%mp.length]); };   /* one meeting after every piece of content */
   let list=items; const L=CONFIG.fastLimits;
   if(curMode.pace>0&&L){ let r=0,nw=0; list=items.filter(it=>it.topic==="research"?(r++<L.research):(nw++<L.news)); }
+  const tp=trafficPages(), tEvery=curMode.name==="MORNING"?4:0;
+  tp.forEach(u=>{ out.push(...u); slot(); });
   marketPages().forEach(u=>{ out.push(...u); slot(); });
   list.forEach(it=>{
     const ls=wrap(it.title,NEWSW,(ROWS-1)*3), cnt=Math.ceil(ls.length/(ROWS-1));
     for(let k=0;k<cnt;k++) out.push({type:"news",it,lines:ls.slice(k*(ROWS-1),(k+1)*(ROWS-1)),sub:k+1,subN:cnt});
     slot(); n++;
+    if(tEvery&&n%tEvery===0) tp.forEach(u=>{ out.push(...u); slot(); });
     if(specials.length && n%CONFIG.specialEvery===0){ out.push(...specials[s++%specials.length]); slot(); }
   });
   if(!list.length) specials.forEach(sp=>{ out.push(...sp); slot(); });
@@ -467,7 +513,7 @@ function compose(){
     for(let i=0;i<ROWS-1;i++) left[i+1]=lines[i]||"";
     strip=stripOf(pg.it.topic==="research"?"O":URGENT.test(pg.it.title)?"R":pg.it.topic==="biz"?"G":"B");
   }else{
-    const o=pg.type==="weather"?weatherRows():pg.type==="money"?moneyRows():pg.type==="meeting"?meetingRows(pg):MARKET_TYPES.has(pg.type)?marketRows(pg):countdownRows(pg.cd);
+    const o=pg.type==="weather"?weatherRows():pg.type==="money"?moneyRows():pg.type==="meeting"?meetingRows(pg):(pg.type==="traffic"||pg.type==="jams")?trafficRows(pg):MARKET_TYPES.has(pg.type)?marketRows(pg):countdownRows(pg.cd);
     left=o.rows; strip=stripOf(o.color);
   }
   return left.map((l,i)=>pad(l,NEWSW)+strip[i]+right6[i]);
@@ -520,10 +566,11 @@ checkMode(); setInterval(checkMode,30000);
 /* ================= START ================= */
 try{ const c=JSON.parse(localStorage.getItem("flapnews3")||"[]"); if(c.length){ items=c; buildPages(); } }catch(e){}
 lastStamp=""; render(0);
-refreshNews(); refreshWeather(); refreshFx();
+refreshNews(); refreshWeather(); refreshFx(); refreshTraffic();
 setInterval(refreshNews,CONFIG.refreshMinutes*60*1000);
 setInterval(refreshWeather,20*60*1000);
 setInterval(refreshFx,60*60*1000);
+setInterval(refreshTraffic,CONFIG.traffic.refreshMinutes*60*1000);
 
 /* remote control */
 addEventListener("keydown",e=>{
