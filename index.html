@@ -271,7 +271,7 @@ function buildPages(){
   CONFIG.countdowns.forEach(cd=>{ if(daysTo(cd.date)>=0) specials.push({type:"countdown",cd}); });
   const out=[]; let s=0, n=0;
   items.forEach(it=>{
-    if(it.topic==="research"){
+    if(true){
       const ls=wrap(it.title,NEWSW,(ROWS-1)*3), cnt=Math.ceil(ls.length/(ROWS-1));
       for(let k=0;k<cnt;k++) out.push({type:"news",it,lines:ls.slice(k*(ROWS-1),(k+1)*(ROWS-1)),sub:k+1,subN:cnt});
     }else out.push({type:"news",it});
@@ -323,7 +323,7 @@ function compose(){
     left[0]="NEWS";
     if(blocked){ left[1]="CANNOT REACH"; left[2]="THE NEWS"; left[3]="FEED. CHECK"; left[4]="INTERNET."; } else left[1]="LOADING";
   }else if(pg.type==="news"){
-    const counter=pg.lines?pg.sub+"/"+pg.subN:(items.indexOf(pg.it)+1)+"/"+items.length;
+    const counter=(pg.lines&&pg.subN>1)?pg.sub+"/"+pg.subN:(items.indexOf(pg.it)+1)+"/"+items.length;
     left[0]=pad(pg.it.src,NEWSW-counter.length)+counter;
     const lines=pg.lines||wrap(pg.it.title,NEWSW,ROWS-1);
     for(let i=0;i<ROWS-1;i++) left[i+1]=lines[i]||"";
