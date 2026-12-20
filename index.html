@@ -12,9 +12,9 @@
   *{box-sizing:border-box;margin:0;padding:0}
   html,body{height:100%;overflow:hidden;cursor:none;background:#050505;
     font-family:"Helvetica Neue",Helvetica,Arial,sans-serif}
-  :root{--pad:.8vw;--gap:.3vw;--cw:calc((100vw - 2*var(--pad) - 21*var(--gap))/22);--ch:calc((100vh - 2*var(--pad) - 5*var(--gap))/6)}
+  :root{--px:3.5vw;--py:5vh;--gap:.3vw;--cw:calc((100vw - 2*var(--px) - 21*var(--gap))/22);--ch:calc((100vh - 2*var(--py) - 5*var(--gap))/6)}
   .stage{height:100vh;width:100vw;display:flex;align-items:stretch;justify-content:stretch}
-  .frame{background:#050505;padding:var(--pad);flex:1}
+  .frame{background:#050505;padding:var(--py) var(--px);flex:1}
   .board{display:flex;flex-direction:column;gap:var(--gap)}
   .row{display:flex;gap:var(--gap)}
 
