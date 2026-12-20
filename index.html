@@ -69,7 +69,7 @@ const CONFIG = {
   specialEvery: 3,                 // a weather, rates or countdown page after every 3 headlines
   sound: true,                     // soft flip clicks, starts after the first OK press
   volume: 0.35,                    // 0 to 1
-  night: { start: 23, end: 6, brightness: 0.3, mute: true },  // dim and quiet from 23 to 6 o'clock
+  night: { start: 23, end: 6, brightness: 0.3, mute: false, volumeFactor: 0.5 },  // dim from 23 to 6 o'clock, sound at half volume
   weather: { lat: 3.139, lon: 101.687 },
   currencies: ["USD", "SGD", "EUR", "CNY"],                   // up to 4, shown as ringgit per 1 unit
   countdowns: [                    // edit or add your own dates
@@ -107,7 +107,7 @@ function click(){
   const t=actx.currentTime; if(t-lastClick<0.028) return; lastClick=t;
   const src=actx.createBufferSource(); src.buffer=clickBuf; src.playbackRate.value=0.85+Math.random()*0.4;
   const hp=actx.createBiquadFilter(); hp.type="highpass"; hp.frequency.value=700;
-  const g=actx.createGain(); g.gain.value=CONFIG.volume;
+  const g=actx.createGain(); g.gain.value=CONFIG.volume*(nightNow?(CONFIG.night.volumeFactor||1):1);
   src.connect(hp); hp.connect(g); g.connect(actx.destination); src.start(t);
 }
 
