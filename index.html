@@ -452,7 +452,7 @@ function buildPages(){
   const slot=()=>{ if(mp.length) out.push(mp[mi++%mp.length]); };   /* one meeting after every piece of content */
   let list=items; const L=CONFIG.fastLimits;
   if(curMode.pace>0&&L){ let r=0,nw=0; list=items.filter(it=>it.topic==="research"?(r++<L.research):(nw++<L.news)); }
-  const tp=trafficPages(), tEvery=curMode.name==="MORNING"?4:0;
+  const tp=trafficPages(), tEvery=curMode.name==="MORNING"?4:curMode.name==="NIGHT"?0:6;
   tp.forEach(u=>{ out.push(...u); slot(); });
   marketPages().forEach(u=>{ out.push(...u); slot(); });
   list.forEach(it=>{
