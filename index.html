@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flap Board News and Clock</title>
+<style>
+  :root{
+    --tile:#0c0c0c; --tile2:#161616; --ink:#f4f2ec;
+    --r:#e2483d; --o:#f08a24; --y:#f3c53a; --g:#2fa866; --b:#2f74d0; --v:#7b4fc4; --w:#eeeeea;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;overflow:hidden;cursor:none;background:#1b1b1d;
+    font-family:"Helvetica Neue",Helvetica,Arial,sans-serif}
+  .stage{height:100vh;width:100vw;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.6vh}
+  .frame{background:#050505;padding:1.6vw;border-radius:1.2vw;
+    box-shadow:0 0 0 .25vw #2b2b2e,0 2vh 6vh rgba(0,0,0,.7),inset 0 0 1.5vh #000}
+  .board{display:flex;flex-direction:column;gap:.3vw}
+  .row{display:flex;gap:.3vw}
+
+  .cell{position:relative;width:3.85vw;height:min(5.55vw,13.2vh);flex:0 0 auto;
+    font-size:min(3.6vw,8.6vh);font-weight:700;line-height:1;perspective:70vh}
+  .half{position:absolute;left:0;right:0;height:50%;overflow:hidden;background:linear-gradient(180deg,var(--tile2),var(--tile))}
+  .half span{position:absolute;left:0;right:0;height:200%;display:flex;align-items:center;justify-content:center;color:var(--ink)}
+  .u{top:0;border-radius:.45vw .45vw 0 0}
+  .u span{top:0}
+  .l{bottom:0;border-radius:0 0 .45vw .45vw;background:linear-gradient(180deg,var(--tile),#080808)}
+  .l span{bottom:0}
+  .half[data-c="r"]{background:var(--r)} .half[data-c="o"]{background:var(--o)} .half[data-c="y"]{background:var(--y)}
+  .half[data-c="g"]{background:var(--g)} .half[data-c="b"]{background:var(--b)} .half[data-c="v"]{background:var(--v)}
+  .half[data-c="w"]{background:var(--w)}
+  .l[data-c]{filter:brightness(.88)}
+  .fu,.fl{backface-visibility:hidden;-webkit-backface-visibility:hidden;visibility:hidden}
+  .cell.go .fu,.cell.go .fl{visibility:visible}
+  .fu{transform-origin:50% 100%;z-index:3}
+  .fl{transform-origin:50% 0%;transform:rotateX(90deg);z-index:2}
+  .cell.go .fu{animation:fu .07s ease-in forwards}
+  .cell.go .fl{animation:fl .07s .07s ease-out forwards}
+  @keyframes fu{to{transform:rotateX(-90deg)}}
+  @keyframes fl{to{transform:rotateX(0deg)}}
+  .cell::after{content:"";position:absolute;left:0;right:0;top:calc(50% - .1vh);height:.2vh;background:#000;z-index:5;opacity:.9}
+
+  .status[data-snd]::after{content:" \00b7 " attr(data-snd);}
+  .frame{transition:filter 3s}
+  body.night .frame{filter:brightness(var(--nb,.3))}
+  body.night .status,body.night .legend{opacity:.35}
+  .legend{display:flex;gap:1.6vw;color:#6a6a70;font-size:1.5vh;letter-spacing:.14em;text-transform:uppercase}
+  .legend i{display:inline-block;width:1.1vh;height:1.1vh;border-radius:.2vh;margin-right:.5vw;vertical-align:baseline}
+  .status{color:#5b5b60;font-size:1.7vh;letter-spacing:.18em;text-transform:uppercase}
+  .hint{position:fixed;bottom:.6vh;right:1vw;color:#3a3a3e;font-size:1.4vh;letter-spacing:.1em}
+  @media (prefers-reduced-motion:reduce){.cell.go .fu,.cell.go .fl{animation-duration:.001s!important}}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="frame"><div class="board" id="board"></div></div>
+  <div class="status" id="status">Loading</div>
+  <div class="legend"><span><i style="background:var(--r)"></i>Urgent</span><span><i style="background:var(--g)"></i>Business and rates</span><span><i style="background:var(--o)"></i>Broker research</span><span><i style="background:var(--b)"></i>World</span><span><i style="background:var(--y)"></i>Weather</span><span><i style="background:var(--v)"></i>Countdown</span></div>
+</div>
+<div class="hint">OK button for full screen and sound. Menu button mutes</div>
+
+<script>
+/* ================= CONFIG ================= */
+const CONFIG = {
+  timeZone: "Asia/Kuala_Lumpur",
+  hour12: true,                    // false for 24 hour clock
+  refreshMinutes: 10,              // news refresh
+  pageSeconds: 60,                 // time each page stays on the board
+  specialEvery: 3,                 // a weather, rates or countdown page after every 3 headlines
+  sound: true,                     // soft flip clicks, starts after the first OK press
+  volume: 0.35,                    // 0 to 1
+  night: { start: 23, end: 6, brightness: 0.3, mute: true },  // dim and quiet from 23 to 6 o'clock
+  weather: { lat: 3.139, lon: 101.687 },
+  currencies: ["USD", "SGD", "EUR", "CNY"],                   // up to 4, shown as ringgit per 1 unit
+  countdowns: [                    // edit or add your own dates
+    { name: "NEW YEAR",         date: "2027-01-01" },
+    { name: "CHINESE NEW YEAR", date: "2027-02-06" }
+  ],
+  research: { file: "sellside.js", maxPerFolder: 10, maxAgeHours: 120 },  // broker report titles, see sellside.js
+  feeds: [                         // topic "biz" shows a green strip, "world" shows blue
+    { name: "MALAY MAIL", topic: "biz",   url: "https://www.malaymail.com/feed/rss/money" },
+    { name: "FMT BIZ",    topic: "biz",   url: "https://cms.freemalaysiatoday.com/category/business/feed" },
+    { name: "BBC BIZ",    topic: "biz",   url: "https://feeds.bbci.co.uk/news/business/rss.xml" },
+    { name: "BBC WORLD",  topic: "world", url: "https://feeds.bbci.co.uk/news/world/rss.xml" },
+    { name: "BBC ASIA",   topic: "world", url: "https://feeds.bbci.co.uk/news/world/asia/rss.xml" }
+  ]
+};
+const COLS=22, ROWS=6, NEWSW=15;   // news uses the left 15 columns, time uses the right 6
+
+/* ================= SOUND ================= */
+let nightNow=false;
+let actx=null, clickBuf=null, soundOn=false, lastClick=0;
+function enableSound(){
+  if(!CONFIG.sound||actx) { if(actx) actx.resume(); return; }
+  try{
+    actx=new (window.AudioContext||window.webkitAudioContext)();
+    const len=Math.floor(actx.sampleRate*0.035); clickBuf=actx.createBuffer(1,len,actx.sampleRate);
+    const d=clickBuf.getChannelData(0);
+    for(let i=0;i<len;i++) d[i]=(Math.random()*2-1)*Math.exp(-i/(len*0.1))*(i<len*0.02?1:0.7);
+    actx.resume(); soundOn=true; setStatusExtra();
+  }catch(e){ actx=null; }
+}
+function toggleMute(){ if(!actx){ enableSound(); return; } soundOn=!soundOn; setStatusExtra(); }
+function setStatusExtra(){ const st=document.getElementById("status"); if(st) st.dataset.snd=soundOn?"Sound on":"Sound off"; }
+function click(){
+  if(!soundOn||!actx||(nightNow&&CONFIG.night.mute)) return;
+  const t=actx.currentTime; if(t-lastClick<0.028) return; lastClick=t;
+  const src=actx.createBufferSource(); src.buffer=clickBuf; src.playbackRate.value=0.85+Math.random()*0.4;
+  const hp=actx.createBiquadFilter(); hp.type="highpass"; hp.frequency.value=700;
+  const g=actx.createGain(); g.gain.value=CONFIG.volume;
+  src.connect(hp); hp.connect(g); g.connect(actx.destination); src.start(t);
+}
+
+/* ================= FLAP ENGINE ================= */
+const COLORS={R:"\uE001",O:"\uE002",Y:"\uE003",G:"\uE004",B:"\uE005",V:"\uE006",W:"\uE007"};
+const COLKEY={"\uE001":"r","\uE002":"o","\uE003":"y","\uE004":"g","\uE005":"b","\uE006":"v","\uE007":"w"};
+const CHARS=" ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.,:-'\"!?/&%()+"+Object.values(COLORS).join("");
+const MAXSTEPS=10;
+function half(cls){ const d=document.createElement("div"); d.className="half "+cls; d.appendChild(document.createElement("span")); return d; }
+function face(h,ch){ const k=COLKEY[ch]; h.firstChild.textContent=k?"":ch; if(k) h.dataset.c=k; else delete h.dataset.c; }
+class Cell{
+  constructor(parent){
+    this.el=document.createElement("div"); this.el.className="cell";
+    this.u=half("u"); this.l=half("l"); this.fu=half("u fu"); this.fl=half("l fl");
+    this.el.append(this.u,this.l,this.fu,this.fl); parent.appendChild(this.el);
+    this.cur=" "; this.target=" "; this.run=false; this.paint(" ");
+  }
+  paint(c){ face(this.u,c); face(this.l,c); this.cur=c; }
+  set(c,delay){
+    if(CHARS.indexOf(c)<0) c=" ";
+    this.target=c;
+    if(!this.run && c!==this.cur){ this.run=true; setTimeout(()=>this.step(),delay||0); }
+  }
+  step(){
+    if(this.cur===this.target){ this.run=false; return; }
+    const n=CHARS.length, ti=CHARS.indexOf(this.target);
+    if((ti-CHARS.indexOf(this.cur)+n)%n>MAXSTEPS) this.paint(CHARS[(ti-MAXSTEPS+n)%n]);
+    const old=this.cur, nxt=CHARS[(CHARS.indexOf(old)+1)%n];
+    face(this.u,nxt); face(this.fu,old); face(this.fl,nxt); face(this.l,old);
+    this.el.classList.remove("go"); void this.el.offsetWidth; this.el.classList.add("go"); click();
+    setTimeout(()=>{ face(this.l,nxt); this.cur=nxt; this.el.classList.remove("go"); this.step(); },150);
+  }
+}
+const grid=[]; const host=document.getElementById("board");
+for(let r=0;r<ROWS;r++){ const row=document.createElement("div"); row.className="row"; host.appendChild(row);
+  const line=[]; for(let c=0;c<COLS;c++) line.push(new Cell(row)); grid.push(line); }
+function drawFrame(rows,base){
+  for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++) grid[r][c].set((rows[r]||"")[c]||" ",(base||0)+c*22+r*70);
+}
+
+/* ================= TEXT HELPERS ================= */
+const pad=(s,w)=>(s+" ".repeat(w)).slice(0,w);
+const center=(s,w)=>{ s=s.slice(0,w); const l=Math.floor((w-s.length)/2); return pad(" ".repeat(l)+s,w); };
+const norm=s=>(s||"").toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"")
+  .replace(/[\u2018\u2019]/g,"'").replace(/[\u201C\u201D]/g,'"').replace(/[\u2013\u2014]/g,"-")
+  .replace(/[^A-Z0-9 .,:\-'"!?\/&%()+]/g," ").replace(/\s+/g," ").trim();
+function wrap(text,width,maxLines){
+  const lines=[]; let cur="";
+  for(const w of text.split(" ")){
+    if((cur?cur+" "+w:w).length<=width) cur=cur?cur+" "+w:w;
+    else{ if(cur) lines.push(cur); cur=w.slice(0,width); }
+  }
+  if(cur) lines.push(cur);
+  if(lines.length>maxLines){ lines.length=maxLines; let l=lines[maxLines-1]; if(l.length>width-3) l=l.slice(0,width-3).trim(); lines[maxLines-1]=l+"..."; }
+  return lines;
+}
+const MONTHS=["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"];
+const URGENT=/\b(ATTACK|ATTACKS|KILLED|DEAD|DEATH|DEATHS|WAR|CRASH|EXPLOSION|EARTHQUAKE|FLOOD|FLOODS|FLOODING|STORM|EMERGENCY|CRISIS|SHOOTING|BREAKING|COLLAPSE|EVACUATE|EVACUATED|TSUNAMI)\b/;
+const stripOf=k=>new Array(ROWS).fill(COLORS[k]);
+const RAINBOW=[COLORS.R,COLORS.O,COLORS.Y,COLORS.G,COLORS.B,COLORS.V];
+
+/* ================= DATA ================= */
+let items=[], weatherData=null, fxData=null, pages=[], pageNo=0, lastStamp="", blocked=false;
+const clean=s=>(s||"").replace(/<[^>]*>/g,"").replace(/&amp;/g,"&").replace(/&#39;|&apos;|&#8217;/g,"'").replace(/&quot;/g,'"').trim();
+
+async function viaJson(f){
+  const r=await fetch("https://api.rss2json.com/v1/api.json?rss_url="+encodeURIComponent(f.url),{cache:"no-store"});
+  if(!r.ok) throw new Error(r.status);
+  const j=await r.json(); if(j.status!=="ok") throw new Error("feed");
+  return j.items.map(i=>({src:f.name,topic:f.topic,title:norm(clean(i.title))}));
+}
+async function viaProxy(f){
+  const r=await fetch("https://api.allorigins.win/raw?url="+encodeURIComponent(f.url),{cache:"no-store"});
+  if(!r.ok) throw new Error(r.status);
+  const x=new DOMParser().parseFromString(await r.text(),"text/xml");
+  return [...x.querySelectorAll("item")].map(i=>({src:f.name,topic:f.topic,title:norm(clean(i.querySelector("title")?.textContent))}));
+}
+async function loadFeed(f){ try{ return await viaJson(f); }catch(e){ return await viaProxy(f); } }
+
+function loadResearch(){
+  return new Promise(res=>{
+    const sc=document.createElement("script"); window.SELLSIDE=undefined;
+    sc.src=CONFIG.research.file+"?t="+Date.now();
+    sc.onload=()=>{ const d=window.SELLSIDE; sc.remove(); res(d||null); };
+    sc.onerror=()=>{ sc.remove(); res(null); };
+    document.head.appendChild(sc);
+  });
+}
+function setStatus(t){ document.getElementById("status").textContent=t; }
+function stamp(){ return new Intl.DateTimeFormat("en-GB",{timeZone:CONFIG.timeZone,hour:"2-digit",minute:"2-digit",hour12:CONFIG.hour12}).format(new Date()); }
+
+async function refreshNews(){
+  const res=await Promise.allSettled(CONFIG.feeds.map(loadFeed));
+  const ok=res.filter(r=>r.status==="fulfilled").map(r=>r.value);
+  let rNote="";
+  const R=await loadResearch();
+  if(R && R.generated){
+    const age=(Date.now()-Date.parse(R.generated))/36e5;
+    const when=new Intl.DateTimeFormat("en-GB",{timeZone:CONFIG.timeZone,day:"numeric",month:"short"}).format(new Date(Date.parse(R.generated))).toUpperCase();
+    if(age>CONFIG.research.maxAgeHours) rNote=". Research file is old ("+when+")";
+    else{
+      const mk=(arr)=>(arr||[]).slice(0,CONFIG.research.maxPerFolder).map(i=>({src:norm(i.src),topic:"research",title:norm(i.summary||i.title)}));
+      ok.unshift(mk(R.econs),mk(R.equity));
+      rNote=". Research as of "+when;
+    }
+  }
+  if(!ok.length){ setStatus("News feed blocked or offline. Open this file in a normal browser with internet."); if(!items.length){ blocked=true; render(0); } return; }
+  const mixed=[], max=Math.max(...ok.map(a=>a.length));
+  for(let i=0;i<max;i++) ok.forEach(a=>{ if(a[i]) mixed.push(a[i]); });
+  const seen=new Set();
+  items=mixed.filter(x=>x.title&&!seen.has(x.title)&&seen.add(x.title)).slice(0,48);
+  try{ localStorage.setItem("flapnews3",JSON.stringify(items)); }catch(e){}
+  blocked=false; buildPages(); pageNo=0; render(0);
+  setStatus("Updated "+stamp()+rNote);
+}
+
+const WCODE=c=>c===0?"CLEAR SKY":c===1?"MOSTLY CLEAR":c===2?"PARTLY CLOUDY":c===3?"OVERCAST":(c===45||c===48)?"FOG":
+  (c>=51&&c<=57)?"DRIZZLE":(c>=61&&c<=65)?"RAIN":(c===66||c===67)?"FREEZING RAIN":(c>=71&&c<=77)?"SNOW":
+  (c>=80&&c<=82)?"RAIN SHOWERS":(c===85||c===86)?"SNOW SHOWERS":c===95?"THUNDERSTORM":(c===96||c===99)?"STORM AND HAIL":"CLOUDY";
+const WSHORT=c=>c===0?"CLEAR":c===1?"FAIR":c===2?"PARTLY":c===3?"CLOUDY":(c===45||c===48)?"FOG":
+  (c>=51&&c<=67)?"RAIN":(c>=71&&c<=77)||(c===85||c===86)?"SNOW":(c>=80&&c<=82)?"SHOWER":(c===95||c===96||c===99)?"STORM":"CLOUDY";
+async function refreshWeather(){
+  try{
+    const w=CONFIG.weather;
+    const u="https://api.open-meteo.com/v1/forecast?latitude="+w.lat+"&longitude="+w.lon+
+      "&current=temperature_2m,relative_humidity_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone="+
+      encodeURIComponent(CONFIG.timeZone)+"&forecast_days=1";
+    const r=await fetch(u,{cache:"no-store"}); if(!r.ok) throw new Error(r.status);
+    const j=await r.json();
+    weatherData={ now:Math.round(j.current.temperature_2m), hum:Math.round(j.current.relative_humidity_2m), code:j.current.weather_code,
+      hi:Math.round(j.daily.temperature_2m_max[0]), lo:Math.round(j.daily.temperature_2m_min[0]), rain:Math.round(j.daily.precipitation_probability_max[0]||0) };
+    buildPages(); render(0);
+  }catch(e){}
+}
+async function refreshFx(){
+  try{
+    const syms=["MYR"].concat(CONFIG.currencies.filter(c=>c!=="USD")).join(",");
+    const start=new Date(Date.now()-12*864e5).toISOString().slice(0,10);
+    const r=await fetch("https://api.frankfurter.dev/v1/"+start+"..?base=USD&symbols="+syms,{cache:"no-store"});
+    if(!r.ok) throw new Error(r.status);
+    const j=await r.json(); const days=Object.keys(j.rates).sort();
+    if(days.length<2) throw new Error("few");
+    const last=j.rates[days[days.length-1]], prev=j.rates[days[days.length-2]];
+    const per=(rt,c)=>c==="USD"?rt.MYR:rt.MYR/rt[c];
+    fxData={ date:days[days.length-1], rows:CONFIG.currencies.slice(0,4).map(c=>({c,v:per(last,c),p:per(prev,c)})) };
+    buildPages();
+  }catch(e){}
+}
+
+/* ================= PAGES ================= */
+function todayParts(){
+  const p=new Intl.DateTimeFormat("en-CA",{timeZone:CONFIG.timeZone,year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
+  const g=t=>+p.find(x=>x.type===t).value; return Date.UTC(g("year"),g("month")-1,g("day"));
+}
+function daysTo(dateStr){ const [y,m,d]=dateStr.split("-").map(Number); return Math.round((Date.UTC(y,m-1,d)-todayParts())/864e5); }
+function buildPages(){
+  const specials=[];
+  if(weatherData) specials.push({type:"weather"});
+  if(fxData) specials.push({type:"money"});
+  CONFIG.countdowns.forEach(cd=>{ if(daysTo(cd.date)>=0) specials.push({type:"countdown",cd}); });
+  const out=[]; let s=0, n=0;
+  items.forEach(it=>{
+    if(it.topic==="research"){
+      const ls=wrap(it.title,NEWSW,(ROWS-1)*3), cnt=Math.ceil(ls.length/(ROWS-1));
+      for(let k=0;k<cnt;k++) out.push({type:"news",it,lines:ls.slice(k*(ROWS-1),(k+1)*(ROWS-1)),sub:k+1,subN:cnt});
+    }else out.push({type:"news",it});
+    n++;
+    if(specials.length && n%CONFIG.specialEvery===0) out.push(specials[s++%specials.length]);
+  });
+  if(!items.length) specials.forEach(sp=>out.push(sp));
+  pages=out;
+}
+function weatherRows(){
+  const w=weatherData;
+  return {color:"Y",rows:["WEATHER","NOW "+w.now+"C",WCODE(w.code),"HIGH "+w.hi+" LOW "+w.lo,"RAIN "+w.rain+"%","HUMIDITY "+w.hum+"%"]};
+}
+function moneyRows(){
+  const rows=["MYR PER 1 UNIT"];
+  fxData.rows.forEach(r=>{
+    const pct=Math.abs((r.v/r.p-1)*100), tile=r.v>r.p+1e-9?COLORS.G:r.v<r.p-1e-9?COLORS.R:COLORS.W;
+    rows.push(pad(r.c,4)+r.v.toFixed(4).padStart(6)+tile+(pct.toFixed(1)+"%").padStart(4));
+  });
+  while(rows.length<5) rows.push("");
+  const [y,m,d]=fxData.date.split("-").map(Number);
+  rows.push("ECB "+d+" "+MONTHS[m-1]+" "+y);
+  return {color:"G",rows};
+}
+function countdownRows(cd){
+  const n=daysTo(cd.date), [y,m,d]=cd.date.split("-").map(Number);
+  const nm=wrap(norm(cd.name),NEWSW,2);
+  return {color:"V",rows:["COUNTDOWN",nm[0]||"",nm[1]||"",n===0?"TODAY":n+(n===1?" DAY":" DAYS"),d+" "+MONTHS[m-1]+" "+y,""]};
+}
+
+/* ================= COMPOSE THE BOARD ================= */
+function timeParts(){
+  const now=new Date(), tz=CONFIG.timeZone;
+  const t=new Intl.DateTimeFormat("en-GB",{timeZone:tz,hour:CONFIG.hour12?"numeric":"2-digit",minute:"2-digit",hour12:CONFIG.hour12}).formatToParts(now);
+  const g=x=>(t.find(p=>p.type===x)||{}).value||"";
+  const d=new Intl.DateTimeFormat("en-GB",{timeZone:tz,weekday:"short",day:"numeric",month:"short"}).formatToParts(now);
+  const f=x=>(d.find(p=>p.type===x)||{}).value||"";
+  return { hm:g("hour")+":"+g("minute"), ap:CONFIG.hour12?g("dayPeriod").toUpperCase().replace(/\./g,""):"",
+           dow:norm(f("weekday")), dm:norm(f("day")+" "+f("month")) };
+}
+function currentPage(){ return pages.length?pages[((pageNo%pages.length)+pages.length)%pages.length]:null; }
+function compose(){
+  const T=timeParts(), RW=COLS-NEWSW-1;
+  const right6=[ center(T.dow,RW), center(T.dm,RW), center(T.hm,RW), center(T.ap,RW),
+                 center(weatherData?weatherData.now+"C":"",RW), center(weatherData?WSHORT(weatherData.code):"",RW) ];
+  let left=new Array(ROWS).fill(""), strip=RAINBOW;
+  const pg=currentPage();
+  if(!pg){
+    left[0]="NEWS";
+    if(blocked){ left[1]="CANNOT REACH"; left[2]="THE NEWS"; left[3]="FEED. CHECK"; left[4]="INTERNET."; } else left[1]="LOADING";
+  }else if(pg.type==="news"){
+    const counter=pg.lines?pg.sub+"/"+pg.subN:(items.indexOf(pg.it)+1)+"/"+items.length;
+    left[0]=pad(pg.it.src,NEWSW-counter.length)+counter;
+    const lines=pg.lines||wrap(pg.it.title,NEWSW,ROWS-1);
+    for(let i=0;i<ROWS-1;i++) left[i+1]=lines[i]||"";
+    strip=stripOf(pg.it.topic==="research"?"O":URGENT.test(pg.it.title)?"R":pg.it.topic==="biz"?"G":"B");
+  }else{
+    const o=pg.type==="weather"?weatherRows():pg.type==="money"?moneyRows():countdownRows(pg.cd);
+    left=o.rows; strip=stripOf(o.color);
+  }
+  return left.map((l,i)=>pad(l,NEWSW)+strip[i]+right6[i]);
+}
+function render(base){ drawFrame(compose(),base); }
+
+/* the clock redraws only when the minute changes, flaps that do not change stay still */
+setInterval(()=>{ const T=timeParts(); const st=T.hm+T.ap+T.dm+(weatherData?weatherData.now+"/"+weatherData.code:""); if(st!==lastStamp){ lastStamp=st; render(0); } },1000);
+setInterval(()=>{ if(pages.length){ pageNo++; render(0); } },CONFIG.pageSeconds*1000);
+
+/* ================= NIGHT MODE ================= */
+function checkNight(){
+  const h=+new Intl.DateTimeFormat("en-GB",{timeZone:CONFIG.timeZone,hour:"2-digit",hour12:false}).format(new Date())%24;
+  const {start,end}=CONFIG.night;
+  nightNow = start>end ? (h>=start||h<end) : (h>=start&&h<end);
+  document.body.classList.toggle("night",nightNow);
+  document.body.style.setProperty("--nb",CONFIG.night.brightness);
+}
+checkNight(); setInterval(checkNight,30000);
+
+/* ================= START ================= */
+try{ const c=JSON.parse(localStorage.getItem("flapnews3")||"[]"); if(c.length){ items=c; buildPages(); } }catch(e){}
+lastStamp=""; render(0);
+refreshNews(); refreshWeather(); refreshFx();
+setInterval(refreshNews,CONFIG.refreshMinutes*60*1000);
+setInterval(refreshWeather,20*60*1000);
+setInterval(refreshFx,60*60*1000);
+
+/* remote control */
+addEventListener("keydown",e=>{
+  if(e.key==="m"||e.key==="M"||e.key==="ContextMenu"||e.key==="MediaPlayPause"){ toggleMute(); return; }
+  if(e.key==="Enter"||e.key===" "){ enableSound(); if(document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.().catch(()=>{}); }
+  if(e.key==="ArrowRight"||e.key==="ArrowDown"){ pageNo++; render(0); }
+  if(e.key==="ArrowLeft"||e.key==="ArrowUp"){ pageNo--; render(0); }
+});
+addEventListener("click",()=>{ enableSound(); document.documentElement.requestFullscreen?.().catch(()=>{}); });
+try{ navigator.wakeLock?.request("screen").catch(()=>{}); }catch(e){}
+</script>
+</body>
+</html>
