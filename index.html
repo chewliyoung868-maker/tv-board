@@ -311,7 +311,7 @@ function buildPages(){
     if(specials.length && n%CONFIG.specialEvery===0) out.push(...specials[s++%specials.length]);
   });
   if(!items.length) specials.forEach(sp=>out.push(...sp));
-  pages=out;
+  pages=out; applyResume();
 }
 function weatherRows(){
   const w=weatherData;
@@ -372,8 +372,19 @@ function render(base){ drawFrame(compose(),base); }
 setInterval(()=>{ const T=timeParts(); const st=T.hm+T.ap+T.dm+(weatherData?weatherData.now+"/"+weatherData.code:""); if(st!==lastStamp){ lastStamp=st; render(0); } },1000);
 function pageKey(pg){ return pg?(pg.type+"|"+(pg.it?pg.it.title:pg.cd?pg.cd.name:pg.ev?pg.ev.start+pg.ev.title:"")+"|"+(pg.sub||0)):""; }
 function pageMs(pg){ if(!pg) return CONFIG.pageSeconds*1000; if(pg.type==="news") return CONFIG.newsSeconds*1000/(pg.subN||1); return CONFIG.pageSeconds*1000; }
-let pageTimer=null;
-function schedule(){ clearTimeout(pageTimer); pageTimer=setTimeout(()=>{ if(pages.length){ pageNo++; render(0); } schedule(); },pageMs(currentPage())); }
+let pageTimer=null, pageStart=Date.now(), resume=null; const loadAt=Date.now();
+try{ resume=JSON.parse(localStorage.getItem("flappos")||"null"); }catch(e){}
+function savePos(){ try{ localStorage.setItem("flappos",JSON.stringify({key:pageKey(currentPage()),t:pageStart})); }catch(e){} }
+/* after a reload the board carries on where it would have been, as if it never stopped */
+function applyResume(){
+  if(!resume||!pages.length) return;
+  if(Date.now()-loadAt>120000){ resume=null; return; }
+  let idx=pages.findIndex(p=>pageKey(p)===resume.key); if(idx<0) return;
+  let el=Math.max(0,Date.now()-resume.t);
+  for(let n=0;n<2000;n++){ const d=pageMs(pages[idx]); if(el<d) break; el-=d; idx=(idx+1)%pages.length; }
+  pageNo=idx; pageStart=Date.now()-el; resume=null; savePos();
+}
+function schedule(){ clearTimeout(pageTimer); const left=Math.max(500,pageMs(currentPage())-(Date.now()-pageStart)); pageTimer=setTimeout(()=>{ if(pages.length){ pageNo++; pageStart=Date.now(); render(0); savePos(); } schedule(); },left); }
 schedule();
 
 /* ================= NIGHT MODE ================= */
@@ -401,8 +412,8 @@ setInterval(refreshFx,60*60*1000);
 addEventListener("keydown",e=>{
   if(e.key==="m"||e.key==="M"||e.key==="ContextMenu"||e.key==="MediaPlayPause"){ toggleMute(); return; }
   if(e.key==="Enter"||e.key===" "){ enableSound(); if(document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.().catch(()=>{}); }
-  if(e.key==="ArrowRight"||e.key==="ArrowDown"){ pageNo++; render(0); schedule(); }
-  if(e.key==="ArrowLeft"||e.key==="ArrowUp"){ pageNo--; render(0); schedule(); }
+  if(e.key==="ArrowRight"||e.key==="ArrowDown"){ pageNo++; pageStart=Date.now(); render(0); savePos(); schedule(); }
+  if(e.key==="ArrowLeft"||e.key==="ArrowUp"){ pageNo--; pageStart=Date.now(); render(0); savePos(); schedule(); }
 });
 addEventListener("click",()=>{ enableSound(); document.documentElement.requestFullscreen?.().catch(()=>{}); });
 try{ navigator.wakeLock?.request("screen").catch(()=>{}); }catch(e){}
