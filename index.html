@@ -83,6 +83,7 @@ const CONFIG = {
   fastLimits: { news: 20, research: 12 },   // in a 30 second mode show only this many items so one full round fits the window
   traffic: { key:"JRLuIJacKWKVEe7ihFIvzaWJs8JnwqUi", refreshMinutes:5, homeName:"BUKIT RIMAU", workName:"MID VALLEY",
              home:{lat:2.998,lon:101.529}, work:{lat:3.1177,lon:101.6772}, bbox:[101.44,2.95,101.72,3.16], toWorkUntil:"12:00", maxAgeMinutes:20 },
+  dimDay: { date:"2026-12-22", to:"22:00", bright:0.4 },   // one day only, dims the screen until this time on that date
   newsFile: { file: "news.js", maxAgeHours: 4 },   // hourly one line summaries written by a scheduled task, live feeds are the fallback
   market: { file: "market.js", maxAgeHours: 100 },
   events: {                        // fixed dates. BNM Monetary Policy Committee decision days and Federal Open Market Committee decision days
@@ -629,8 +630,10 @@ function modeNow(){
 }
 function checkMode(){
   const m=modeNow(), changed=m.name!==curMode.name; curMode=m;
-  document.body.classList.toggle("night",m.bright<1);
-  document.body.style.setProperty("--nb",m.bright);
+  const k=klNow(), D=CONFIG.dimDay; let br=m.bright;
+  if(D&&k.date===D.date&&k.hm<D.to) br=Math.min(br,D.bright);
+  document.body.classList.toggle("night",br<1);
+  document.body.style.setProperty("--nb",br);
   if(changed&&modeReady){ buildPages(); pageNo=0; pageStart=Date.now(); render(0); savePos(); schedule(); }
   modeReady=true;
 }
