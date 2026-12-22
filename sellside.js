@@ -1,8 +1,28 @@
 /* Broker report summaries for the board. Internal use only. */
 window.SELLSIDE = {
- "generated": "2026-12-22T04:41:03+08:00",
+ "generated": "2026-12-22T18:41:26+08:00",
  "note": "One page summaries. Internal use only.",
  "econs": [
+  {
+   "src": "DAIWA",
+   "summary": "INDIA: QUALITY + EPS REVISION STOCKS BEAT IN SLOWDOWN",
+   "date": "2026-12-22"
+  },
+  {
+   "src": "HLBB",
+   "summary": "UST SOFTER, MGS/GII WEAKER ON LOCAL POLITICS",
+   "date": "2026-12-22"
+  },
+  {
+   "src": "HLBB",
+   "summary": "ALL EYES ON RBA MEETING MINUTES TODAY",
+   "date": "2026-12-22"
+  },
+  {
+   "src": "HLBB",
+   "summary": "MIDDAY CURRENCY OUTLOOK 22 DEC",
+   "date": "2026-12-22"
+  },
   {
    "src": "HLBB",
    "summary": "USD/MYR 4.1797. TODAY NEUTRAL TO SLIGHTLY BULLISH",
@@ -20,6 +40,21 @@ window.SELLSIDE = {
   }
  ],
  "equity": [
+  {
+   "src": "CIMB",
+   "summary": "WESTPORTS: BUY, TP RM8.00, 16% UPSIDE. ITA RESET",
+   "date": "2026-12-22"
+  },
+  {
+   "src": "AFFIN",
+   "summary": "S&P +0.66% TO 7,349. CHIP EXPORT CURBS HIT SEMI-CAP",
+   "date": "2026-12-22"
+  },
+  {
+   "src": "AFFIN",
+   "summary": "NIKKEI SEEN SOFT ON CHIP CURBS. TOYOTA POSITIVE",
+   "date": "2026-12-22"
+  },
   {
    "src": "DAIWA",
    "summary": "KBN PROFILE: NORWAY STATE-OWNED LOCAL GOVT LENDER",
