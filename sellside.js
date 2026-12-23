@@ -1,89 +1,109 @@
 /* Broker report summaries for the board. Internal use only. */
 window.SELLSIDE = {
- "generated": "2026-12-22T18:41:26+08:00",
+ "generated": "2026-12-23T18:41:46+08:00",
  "note": "One page summaries. Internal use only.",
  "econs": [
   {
+   "src": "HLBB",
+   "summary": "MIDDAY CURRENCY OUTLOOK 23 DEC 2026",
+   "date": "2026-12-23"
+  },
+  {
    "src": "DAIWA",
-   "summary": "INDIA: QUALITY + EPS REVISION STOCKS BEAT IN SLOWDOWN",
+   "summary": "INDIA 8TH PAY PANEL HIKE CUT TO 20% FROM 34%",
+   "date": "2026-12-23"
+  },
+  {
+   "src": "HLBB",
+   "summary": "UST MIXED, CURVE STEEPENS, MGS/GII MIXED",
+   "date": "2026-12-23"
+  },
+  {
+   "src": "AMBANK",
+   "summary": "USD STRENGTH SET TO FADE IN 2027, MYR FACES HEADWINDS",
+   "date": "2026-12-23"
+  },
+  {
+   "src": "HLBB",
+   "summary": "ALL EYES ON US CORE PCE TONIGHT",
+   "date": "2026-12-23"
+  },
+  {
+   "src": "DAIWA",
+   "summary": "INDIA: QUALITY STOCKS WITH TOP EPS REVISIONS PREFERRED",
    "date": "2026-12-22"
   },
   {
    "src": "HLBB",
-   "summary": "UST SOFTER, MGS/GII WEAKER ON LOCAL POLITICS",
+   "summary": "ALL EYES ON RBA MEETING MINUTES",
    "date": "2026-12-22"
   },
   {
-   "src": "HLBB",
-   "summary": "ALL EYES ON RBA MEETING MINUTES TODAY",
-   "date": "2026-12-22"
+   "src": "AMBANK",
+   "summary": "USD UP 8TH WEEK, MYR -0.3% AS BN EXITS GOVT",
+   "date": "2026-12-21"
   },
   {
-   "src": "HLBB",
-   "summary": "MIDDAY CURRENCY OUTLOOK 22 DEC",
-   "date": "2026-12-22"
-  },
-  {
-   "src": "HLBB",
-   "summary": "USD/MYR 4.1797. TODAY NEUTRAL TO SLIGHTLY BULLISH",
+   "src": "MAYBANK",
+   "summary": "2027 MGS/GII AUCTIONS: FEWER BUT LARGER SIZES",
    "date": "2026-12-21"
   },
   {
    "src": "HLBB",
-   "summary": "MGS SOFTER DESPITE STEADY CPI, STRONG EXPORTS. UST FLAT",
-   "date": "2026-12-21"
-  },
-  {
-   "src": "HLBB",
-   "summary": "BOJ RAISES RATES IN A WIDELY EXPECTED MOVE",
+   "summary": "BOJ RAISED RATES IN A WIDELY ANTICIPATED MOVE",
    "date": "2026-12-21"
   }
  ],
  "equity": [
   {
+   "src": "DAIWA",
+   "summary": "14 US STOCK PICKS: AI WINNERS AND NON-AI DIVERSIFIERS",
+   "date": "2026-12-23"
+  },
+  {
+   "src": "AFFIN",
+   "summary": "DAILY INSIGHT 23 DEC 2026",
+   "date": "2026-12-23"
+  },
+  {
+   "src": "AFFIN",
+   "summary": "JAPAN PRE-OPEN: NK225 FUTURES 60820 VS CASH 61013",
+   "date": "2026-12-23"
+  },
+  {
+   "src": "AFFIN",
+   "summary": "US CLOSE 22 DEC: S&P 500 7,318 (-0.42%)",
+   "date": "2026-12-23"
+  },
+  {
+   "src": "AFFIN",
+   "summary": "SPORTS TOTO: HOLD, TP RM1.20, 2Q EARNINGS RM35-45M",
+   "date": "2026-12-22"
+  },
+  {
+   "src": "AFFIN",
+   "summary": "DAILY INSIGHT 22 DEC 2026",
+   "date": "2026-12-22"
+  },
+  {
    "src": "CIMB",
-   "summary": "WESTPORTS: BUY, TP RM8.00, 16% UPSIDE. ITA RESET",
+   "summary": "WESTPORTS: BUY, TP RM8.00, ONE-OFF RM96M TAX CHARGE",
    "date": "2026-12-22"
   },
   {
    "src": "AFFIN",
-   "summary": "S&P +0.66% TO 7,349. CHIP EXPORT CURBS HIT SEMI-CAP",
+   "summary": "WESTPORTS: HOLD, TP RM7.05, ITA SHIFT HURTS NEAR TERM",
    "date": "2026-12-22"
   },
   {
    "src": "AFFIN",
-   "summary": "NIKKEI SEEN SOFT ON CHIP CURBS. TOYOTA POSITIVE",
+   "summary": "AEON CREDIT: BUY, TP RM6.40, PROFIT REBOUNDS 58% QOQ",
    "date": "2026-12-22"
-  },
-  {
-   "src": "DAIWA",
-   "summary": "KBN PROFILE: NORWAY STATE-OWNED LOCAL GOVT LENDER",
-   "date": "2026-12-21"
   },
   {
    "src": "CIMB",
-   "summary": "AUTOS NEUTRAL. NOV TIV -7% YOY. PICKS: BERMAZ, HI MOBILITY",
+   "summary": "AUTOS: NEUTRAL, NOV TIV -7.4% YOY, BEV SUPPLY TIGHT",
    "date": "2026-12-21"
-  },
-  {
-   "src": "DAIWA",
-   "summary": "TOPIX: 2 STOCKS SEEN ELIGIBLE FOR NEW INCLUSION",
-   "date": "2026-12-21"
-  },
-  {
-   "src": "AFFIN",
-   "summary": "BOJ HIKES TO 1.50%. RENESAS ARAS DEAL SEEN NEGATIVE",
-   "date": "2026-12-21"
-  },
-  {
-   "src": "AFFIN",
-   "summary": "S&P +1.46% TO 7,301 ON TECHNICALS. NOV PCE DUE WED",
-   "date": "2026-12-21"
-  },
-  {
-   "src": "DAIWA",
-   "summary": "US 2027 GROWTH NEAR POTENTIAL. FOMC TO STAY HAWKISH",
-   "date": "2026-12-18"
   }
  ]
 };
