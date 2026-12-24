@@ -1,11 +1,31 @@
 /* Broker report summaries for the board. Internal use only. */
 window.SELLSIDE = {
- "generated": "2026-12-24T04:42:00+08:00",
+ "generated": "2026-12-24T18:41:51+08:00",
  "note": "One page summaries. Internal use only.",
  "econs": [
   {
+   "src": "HLBB",
+   "summary": "MARKETS AWAIT TRUMP'S DECISION ON CHIP BILL",
+   "date": "2026-12-24"
+  },
+  {
+   "src": "HLBB",
+   "summary": "UST LITTLE CHANGED ON HOT CORE PCE, MGS/GII MIXED",
+   "date": "2026-12-24"
+  },
+  {
+   "src": "HLBB",
+   "summary": "MIDDAY CURRENCY OUTLOOK 24 DEC 2026",
+   "date": "2026-12-24"
+  },
+  {
    "src": "CIMB",
    "summary": "BOT HELD AT 1.00%, SEES 1.00% THRU 2027",
+   "date": "2026-12-23"
+  },
+  {
+   "src": "HLBB",
+   "summary": "MIDDAY CURRENCY OUTLOOK 23 DEC 2026",
    "date": "2026-12-23"
   },
   {
@@ -30,39 +50,39 @@ window.SELLSIDE = {
   },
   {
    "src": "DAIWA",
-   "summary": "INDIA: BUY QUALITY WITH BEST EPS REVISIONS",
+   "summary": "INDIA: QUALITY + EPS REVISION BEATS IN SLOWDOWN",
    "date": "2026-12-22"
-  },
-  {
-   "src": "HLBB",
-   "summary": "MGS/GII WEAKER ON POLITICAL RISK",
-   "date": "2026-12-22"
-  },
-  {
-   "src": "AMBANK",
-   "summary": "USD UP 8TH WEEK, MYR DOWN 0.3% ON BN EXIT",
-   "date": "2026-12-21"
-  },
-  {
-   "src": "HLBB",
-   "summary": "BOJ HIKED RATES AS WIDELY EXPECTED",
-   "date": "2026-12-21"
-  },
-  {
-   "src": "MAYBANK",
-   "summary": "2027 MGS/GII AUCTIONS: FEWER BUT LARGER",
-   "date": "2026-12-21"
   }
  ],
  "equity": [
   {
+   "src": "CIMB",
+   "summary": "BIG CARING: BUY, TP RM1.50, BUYS REST OF YANLING",
+   "date": "2026-12-24"
+  },
+  {
+   "src": "AFFIN",
+   "summary": "AUTO SECTOR UNDERWEIGHT, NOV TIV 68.1K UNITS",
+   "date": "2026-12-24"
+  },
+  {
+   "src": "CGSI",
+   "summary": "US CHIP EXPORT ACT WIDENS CURBS, TRADE TENSION UP",
+   "date": "2026-12-24"
+  },
+  {
    "src": "DAIWA",
-   "summary": "14 US PICKS: AMD, BROADCOM, MSFT, PALO ALTO",
+   "summary": "NIKKEI 225 SEEN AT 89,000 IN 2027",
+   "date": "2026-12-24"
+  },
+  {
+   "src": "DAIWA",
+   "summary": "14 US STOCK PICKS: AI WINNERS + 2027 DIVERSIFIERS",
    "date": "2026-12-23"
   },
   {
    "src": "AFFIN",
-   "summary": "SPORTS TOTO: HOLD, TP RM1.20, DIV YIELD 8.7%",
+   "summary": "SPORTS TOTO: HOLD, TP RM1.20, 2Q PROFIT RM35-45M",
    "date": "2026-12-22"
   },
   {
@@ -72,27 +92,17 @@ window.SELLSIDE = {
   },
   {
    "src": "AFFIN",
-   "summary": "WESTPORTS: HOLD, TP RM7.05, 4Q TAX HIT",
+   "summary": "WESTPORTS: HOLD, TP RM7.05, ITA SHIFT HITS 4Q",
    "date": "2026-12-22"
   },
   {
    "src": "AFFIN",
-   "summary": "AEON CREDIT: BUY, TP RM6.40, RECOVERY",
+   "summary": "AEON CREDIT: BUY, TP RM6.40, 3Q PROFIT +58% QOQ",
    "date": "2026-12-22"
   },
   {
-   "src": "DAIWA",
-   "summary": "KOMMUNALBANKEN ISSUER PROFILE",
-   "date": "2026-12-21"
-  },
-  {
    "src": "CIMB",
-   "summary": "AUTOS: NEUTRAL, NOV TIV DOWN 7.4% YOY",
-   "date": "2026-12-21"
-  },
-  {
-   "src": "DAIWA",
-   "summary": "TOPIX REVIEW FORECAST UPDATE (OCT 2028)",
+   "summary": "AUTOS NEUTRAL, NOV TIV DOWN 7.4% YOY",
    "date": "2026-12-21"
   }
  ]
