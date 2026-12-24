@@ -1,8 +1,13 @@
 /* Broker report summaries for the board. Internal use only. */
 window.SELLSIDE = {
- "generated": "2026-12-24T18:41:51+08:00",
+ "generated": "2026-12-25T04:40:57+08:00",
  "note": "One page summaries. Internal use only.",
  "econs": [
+  {
+   "src": "DAIWA",
+   "summary": "THAI CONSUMPTION NEAR TROUGH, PICKS CRC CPN COM7",
+   "date": "2026-12-24"
+  },
   {
    "src": "HLBB",
    "summary": "MARKETS AWAIT TRUMP'S DECISION ON CHIP BILL",
@@ -47,14 +52,14 @@ window.SELLSIDE = {
    "src": "HLBB",
    "summary": "ALL EYES ON US CORE PCE TONIGHT",
    "date": "2026-12-23"
-  },
-  {
-   "src": "DAIWA",
-   "summary": "INDIA: QUALITY + EPS REVISION BEATS IN SLOWDOWN",
-   "date": "2026-12-22"
   }
  ],
  "equity": [
+  {
+   "src": "DAIWA",
+   "summary": "FOREIGNERS SELL JAPAN 3RD WEEK, Y400BN",
+   "date": "2026-12-24"
+  },
   {
    "src": "CIMB",
    "summary": "BIG CARING: BUY, TP RM1.50, BUYS REST OF YANLING",
@@ -99,11 +104,6 @@ window.SELLSIDE = {
    "src": "AFFIN",
    "summary": "AEON CREDIT: BUY, TP RM6.40, 3Q PROFIT +58% QOQ",
    "date": "2026-12-22"
-  },
-  {
-   "src": "CIMB",
-   "summary": "AUTOS NEUTRAL, NOV TIV DOWN 7.4% YOY",
-   "date": "2026-12-21"
   }
  ]
 };
