@@ -1,11 +1,16 @@
 /* Broker report summaries for the board. Internal use only. */
 window.SELLSIDE = {
- "generated": "2026-12-25T04:40:57+08:00",
+ "generated": "2026-12-25T18:45:00+08:00",
  "note": "One page summaries. Internal use only.",
  "econs": [
   {
    "src": "DAIWA",
-   "summary": "THAI CONSUMPTION NEAR TROUGH, PICKS CRC CPN COM7",
+   "summary": "THAI CONSUMPTION NEAR TROUGH, SET TARGET 1,680",
+   "date": "2026-12-24"
+  },
+  {
+   "src": "CGSI",
+   "summary": "NEW US CHIP EXPORT LAW WIDENS CURBS, TRADE RISK UP",
    "date": "2026-12-24"
   },
   {
@@ -14,75 +19,65 @@ window.SELLSIDE = {
    "date": "2026-12-24"
   },
   {
-   "src": "HLBB",
-   "summary": "UST LITTLE CHANGED ON HOT CORE PCE, MGS/GII MIXED",
-   "date": "2026-12-24"
-  },
-  {
-   "src": "HLBB",
-   "summary": "MIDDAY CURRENCY OUTLOOK 24 DEC 2026",
-   "date": "2026-12-24"
-  },
-  {
    "src": "CIMB",
-   "summary": "BOT HELD AT 1.00%, SEES 1.00% THRU 2027",
+   "summary": "BOT HOLDS AT 1.00%, SEES NO CHANGE THRU 2027",
    "date": "2026-12-23"
   },
   {
-   "src": "HLBB",
-   "summary": "MIDDAY CURRENCY OUTLOOK 23 DEC 2026",
-   "date": "2026-12-23"
-  },
-  {
-   "src": "HLBB",
-   "summary": "UST CURVE STEEPENS, MGS/GII MIXED, LIGHT TRADE",
-   "date": "2026-12-23"
-  },
-  {
-   "src": "DAIWA",
-   "summary": "INDIA 8TH CPC PAY HIKE CUT TO 20%",
+   "src": "AMBIT",
+   "summary": "INDIA PAY HIKE SEEN 20%, ADDS UP TO 0.65% GDP",
    "date": "2026-12-23"
   },
   {
    "src": "AMBANK",
-   "summary": "USD STRENGTH TO FADE IN 2027, GBP TO LEAD",
+   "summary": "USD STRENGTH TO FADE IN 2027, RINGGIT AT RISK",
    "date": "2026-12-23"
   },
   {
    "src": "HLBB",
    "summary": "ALL EYES ON US CORE PCE TONIGHT",
    "date": "2026-12-23"
+  },
+  {
+   "src": "DAIWA",
+   "summary": "INDIA STRATEGY: QUALITY PLUS EPS REVISION",
+   "date": "2026-12-22"
+  },
+  {
+   "src": "HLBB",
+   "summary": "ALL EYES ON RBA MEETING MINUTES",
+   "date": "2026-12-22"
   }
  ],
  "equity": [
   {
    "src": "DAIWA",
-   "summary": "FOREIGNERS SELL JAPAN 3RD WEEK, Y400BN",
+   "summary": "MSCI JAPAN FEB: BAYCURRENT IN, MITSUI KINZOKU OUT",
+   "date": "2026-12-25"
+  },
+  {
+   "src": "DAIWA",
+   "summary": "ESG 2027: P/B 2X AND ROE 15% NEW BENCHMARK",
+   "date": "2026-12-25"
+  },
+  {
+   "src": "DAIWA",
+   "summary": "FOREIGNERS NET SELL JAPAN 3RD WEEK, Y400BN",
    "date": "2026-12-24"
   },
   {
    "src": "CIMB",
-   "summary": "BIG CARING: BUY, TP RM1.50, BUYS REST OF YANLING",
+   "summary": "BIG CARING: BUY, TP RM1.50, BUYS MORE OF YANLING",
    "date": "2026-12-24"
   },
   {
    "src": "AFFIN",
-   "summary": "AUTO SECTOR UNDERWEIGHT, NOV TIV 68.1K UNITS",
-   "date": "2026-12-24"
-  },
-  {
-   "src": "CGSI",
-   "summary": "US CHIP EXPORT ACT WIDENS CURBS, TRADE TENSION UP",
+   "summary": "DAIWA ALL-STAR 2027 CALL: NIKKEI AT 89,000",
    "date": "2026-12-24"
   },
   {
    "src": "DAIWA",
-   "summary": "NIKKEI 225 SEEN AT 89,000 IN 2027",
-   "date": "2026-12-24"
-  },
-  {
-   "src": "DAIWA",
-   "summary": "14 US STOCK PICKS: AI WINNERS + 2027 DIVERSIFIERS",
+   "summary": "14 US STOCK PICKS: AI PLUS NON-AI MIX",
    "date": "2026-12-23"
   },
   {
@@ -92,17 +87,12 @@ window.SELLSIDE = {
   },
   {
    "src": "CIMB",
-   "summary": "WESTPORTS: BUY, TP RM8.00, ITA RESET",
+   "summary": "WESTPORTS: BUY, TP RM8.00, ITA RESET NET POSITIVE",
    "date": "2026-12-22"
   },
   {
    "src": "AFFIN",
-   "summary": "WESTPORTS: HOLD, TP RM7.05, ITA SHIFT HITS 4Q",
-   "date": "2026-12-22"
-  },
-  {
-   "src": "AFFIN",
-   "summary": "AEON CREDIT: BUY, TP RM6.40, 3Q PROFIT +58% QOQ",
+   "summary": "WESTPORTS: HOLD, TP RM7.05, ONE-OFF TAX CHARGE",
    "date": "2026-12-22"
   }
  ]
