@@ -1,16 +1,26 @@
 /* Broker report summaries for the board. Internal use only. */
 window.SELLSIDE = {
- "generated": "2026-12-28T18:41:20+08:00",
+ "generated": "2026-12-29T18:41:28+08:00",
  "note": "One page summaries. Internal use only.",
  "econs": [
   {
-   "src": "MAYBANK",
-   "summary": "USD BEST QTR SINCE 4Q24, +4.8% QTD, MAY REVERT",
-   "date": "2026-12-28"
+   "src": "CGSI",
+   "summary": "US CUBA STRIKE SEEN CONTAINED, LIMITED GROWTH HIT",
+   "date": "2026-12-29"
+  },
+  {
+   "src": "KENANGA",
+   "summary": "10Y MGS 3.86%, UST 10Y 5.02%, YEN WEAKEST SINCE JULY",
+   "date": "2026-12-29"
   },
   {
    "src": "KENANGA",
    "summary": "10Y MGS 3.875%, UST 10Y 5.01%, RINGGIT STRONGER",
+   "date": "2026-12-28"
+  },
+  {
+   "src": "MAYBANK",
+   "summary": "USD BEST QTR SINCE 4Q24, +4.8% QTD, MAY REVERT",
    "date": "2026-12-28"
   },
   {
@@ -42,19 +52,24 @@ window.SELLSIDE = {
    "src": "AMBANK",
    "summary": "USD STRENGTH TO FADE IN 2027, RINGGIT AT RISK",
    "date": "2026-12-23"
-  },
-  {
-   "src": "HLBB",
-   "summary": "ALL EYES ON US CORE PCE TONIGHT",
-   "date": "2026-12-23"
-  },
-  {
-   "src": "DAIWA",
-   "summary": "INDIA STRATEGY: QUALITY PLUS EPS REVISION",
-   "date": "2026-12-22"
   }
  ],
  "equity": [
+  {
+   "src": "DAIWA",
+   "summary": "JAPAN HOUSEHOLD CASH SHARE 44.5%, DOWN FROM 54%",
+   "date": "2026-12-29"
+  },
+  {
+   "src": "DAIWA",
+   "summary": "NIKKEI 225 APR REVIEW: NO ADD OR DELETE YET",
+   "date": "2026-12-29"
+  },
+  {
+   "src": "AFFIN",
+   "summary": "US RECAP: S&P 500 7,419, DOWN 0.16%",
+   "date": "2026-12-29"
+  },
   {
    "src": "DAIWA",
    "summary": "JAPAN: REVERSAL STOCKS KEEP LEADING, MOMENTUM LAGS",
@@ -89,21 +104,6 @@ window.SELLSIDE = {
    "src": "AFFIN",
    "summary": "DAIWA ALL-STAR 2027 CALL: NIKKEI AT 89,000",
    "date": "2026-12-24"
-  },
-  {
-   "src": "DAIWA",
-   "summary": "14 US STOCK PICKS: AI PLUS NON-AI MIX",
-   "date": "2026-12-23"
-  },
-  {
-   "src": "AFFIN",
-   "summary": "SPORTS TOTO: HOLD, TP RM1.20, 2Q PROFIT RM35-45M",
-   "date": "2026-12-22"
-  },
-  {
-   "src": "CIMB",
-   "summary": "WESTPORTS: BUY, TP RM8.00, ITA RESET NET POSITIVE",
-   "date": "2026-12-22"
   }
  ]
 };
