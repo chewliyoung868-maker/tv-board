@@ -1,6 +1,6 @@
 /* Broker report summaries for the board. Internal use only. */
 window.SELLSIDE = {
- "generated": "2026-12-29T18:41:28+08:00",
+ "generated": "2026-12-30T18:41:44+08:00",
  "note": "One page summaries. Internal use only.",
  "econs": [
   {
@@ -57,6 +57,11 @@ window.SELLSIDE = {
  "equity": [
   {
    "src": "DAIWA",
+   "summary": "TOPIX FWD P/E 13.5X VS 16.5X FAIR, RECOVERY SEEN 2027",
+   "date": "2026-12-30"
+  },
+  {
+   "src": "DAIWA",
    "summary": "JAPAN HOUSEHOLD CASH SHARE 44.5%, DOWN FROM 54%",
    "date": "2026-12-29"
   },
@@ -98,11 +103,6 @@ window.SELLSIDE = {
   {
    "src": "CIMB",
    "summary": "BIG CARING: BUY, TP RM1.50, BUYS MORE OF YANLING",
-   "date": "2026-12-24"
-  },
-  {
-   "src": "AFFIN",
-   "summary": "DAIWA ALL-STAR 2027 CALL: NIKKEI AT 89,000",
    "date": "2026-12-24"
   }
  ]
