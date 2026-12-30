@@ -1,6 +1,6 @@
 /* Broker report summaries for the board. Internal use only. */
 window.SELLSIDE = {
- "generated": "2026-12-30T18:41:44+08:00",
+ "generated": "2026-12-31T04:41:21+08:00",
  "note": "One page summaries. Internal use only.",
  "econs": [
   {
@@ -56,6 +56,11 @@ window.SELLSIDE = {
  ],
  "equity": [
   {
+   "src": "CIMB",
+   "summary": "UNITED MALACCA: HOLD, TP RM6.20, 6.5% DIVIDEND YIELD",
+   "date": "2026-12-30"
+  },
+  {
    "src": "DAIWA",
    "summary": "TOPIX FWD P/E 13.5X VS 16.5X FAIR, RECOVERY SEEN 2027",
    "date": "2026-12-30"
@@ -98,11 +103,6 @@ window.SELLSIDE = {
   {
    "src": "DAIWA",
    "summary": "FOREIGNERS NET SELL JAPAN 3RD WEEK, Y400BN",
-   "date": "2026-12-24"
-  },
-  {
-   "src": "CIMB",
-   "summary": "BIG CARING: BUY, TP RM1.50, BUYS MORE OF YANLING",
    "date": "2026-12-24"
   }
  ]
