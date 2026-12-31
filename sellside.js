@@ -1,6 +1,6 @@
 /* Broker report summaries for the board. Internal use only. */
 window.SELLSIDE = {
- "generated": "2026-12-31T04:41:21+08:00",
+ "generated": "2026-12-31T18:41:40+08:00",
  "note": "One page summaries. Internal use only.",
  "econs": [
   {
@@ -57,6 +57,26 @@ window.SELLSIDE = {
  "equity": [
   {
    "src": "CIMB",
+   "summary": "UNITED MALACCA: HOLD, TP RM6.20, LIQUIDITY TIGHTER",
+   "date": "2026-12-31"
+  },
+  {
+   "src": "CGSI",
+   "summary": "HI-CONVICTION ADDS IHH, IOI, PCHEM, IJM, KOPI",
+   "date": "2026-12-31"
+  },
+  {
+   "src": "AFFIN",
+   "summary": "US RECAP: S&P 500 7,331, DOWN 0.84%",
+   "date": "2026-12-30"
+  },
+  {
+   "src": "CIMB",
+   "summary": "UNITED MALACCA CUT TO HOLD, TP RM6.20 FROM 6.93",
+   "date": "2026-12-30"
+  },
+  {
+   "src": "CIMB",
    "summary": "UNITED MALACCA: HOLD, TP RM6.20, 6.5% DIVIDEND YIELD",
    "date": "2026-12-30"
   },
@@ -84,26 +104,6 @@ window.SELLSIDE = {
    "src": "DAIWA",
    "summary": "JAPAN: REVERSAL STOCKS KEEP LEADING, MOMENTUM LAGS",
    "date": "2026-12-28"
-  },
-  {
-   "src": "AFFIN",
-   "summary": "MN HOLDINGS WINS 2 POWER CONTRACTS WORTH RM161M",
-   "date": "2026-12-28"
-  },
-  {
-   "src": "DAIWA",
-   "summary": "MSCI JAPAN FEB: BAYCURRENT IN, MITSUI KINZOKU OUT",
-   "date": "2026-12-25"
-  },
-  {
-   "src": "DAIWA",
-   "summary": "ESG 2027: P/B 2X AND ROE 15% NEW BENCHMARK",
-   "date": "2026-12-25"
-  },
-  {
-   "src": "DAIWA",
-   "summary": "FOREIGNERS NET SELL JAPAN 3RD WEEK, Y400BN",
-   "date": "2026-12-24"
   }
  ]
 };
