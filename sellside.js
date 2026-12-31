@@ -76,11 +76,6 @@ window.SELLSIDE = {
    "date": "2026-12-30"
   },
   {
-   "src": "CIMB",
-   "summary": "UNITED MALACCA: HOLD, TP RM6.20, 6.5% DIVIDEND YIELD",
-   "date": "2026-12-30"
-  },
-  {
    "src": "DAIWA",
    "summary": "TOPIX FWD P/E 13.5X VS 16.5X FAIR, RECOVERY SEEN 2027",
    "date": "2026-12-30"
@@ -103,6 +98,11 @@ window.SELLSIDE = {
   {
    "src": "DAIWA",
    "summary": "JAPAN: REVERSAL STOCKS KEEP LEADING, MOMENTUM LAGS",
+   "date": "2026-12-28"
+  },
+  {
+   "src": "AFFIN",
+   "summary": "MN HOLDINGS WINS 2 POWER CONTRACTS WORTH RM161M",
    "date": "2026-12-28"
   }
  ]
